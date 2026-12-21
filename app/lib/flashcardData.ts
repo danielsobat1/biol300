@@ -11,21 +11,18 @@
 //   Q: front of card (one line)
 //   A: back of card (may continue over several lines)
 //   C: back of card that is R code (rendered in monospace; typed in before revealing)
-//   P: plot-kind  after a C: answer, shows a sketch of the graph that code draws
+//   P: ill-kind   shows a diagram on the back (Illustration.tsx)
+// R output for C: cards comes from flashcardROutput.json (scripts/flashcard-r/).
 // Inline math goes between $...$ (KaTeX). Lines starting "- " are bullets.
 
 export type CardKind = "concept" | "choosing" | "r";
 
-// R output sketches (R code cards) and diagrams (concept cards about graphs).
-export type RPlotKind =
-  | "gg-histogram" | "gg-bar" | "gg-boxplot" | "gg-scatter" | "gg-scatter-minimal"
-  | "base-hist" | "qqnorm" | "mosaic" | "residual";
+// Diagrams shown on the back of concept cards about graphs (see Illustration.tsx).
 export type IllustrationKind =
   | "ill-bar-vs-hist" | "ill-two-categorical" | "ill-cat-num" | "ill-two-numerical"
   | "ill-shapes" | "ill-skew" | "ill-bimodal" | "ill-cdf" | "ill-mean-median" | "ill-boxplot"
   | "ill-qq" | "ill-residual-good" | "ill-residual-bad" | "ill-interaction" | "ill-influential"
   | "ill-ancova" | "ill-correlation";
-export type PlotKind = RPlotKind | IllustrationKind;
 
 export interface Flashcard {
   id: string;
@@ -34,7 +31,7 @@ export interface Flashcard {
   front: string;
   back: string;
   code?: boolean;
-  plot?: PlotKind;   // R cards that draw a graph: a sketch of that graph is shown on the back
+  plot?: IllustrationKind;   // diagram shown on the back
 }
 
 export interface FlashcardChapter {
@@ -1079,25 +1076,20 @@ C: filter(titanicData, sex == "female")
 
 Q[2]: Histogram of age in titanicData
 C: ggplot(titanicData, aes(x = age)) + geom_histogram()
-P: gg-histogram
 
 Q[2]: Bar graph of sex in titanicData
 C: ggplot(titanicData, aes(x = sex)) + geom_bar(stat = "count")
-P: gg-bar
 
 Q[2]: Box plot of age by sex in titanicData
 C: ggplot(titanicData, aes(x = sex, y = age)) + geom_boxplot()
-P: gg-boxplot
 
 Q[2]: Scatter plot of sonAttractiveness against fatherOrnamentation in guppyFatherSonData
 C: ggplot(guppyFatherSonData, aes(x = fatherOrnamentation, y = sonAttractiveness)) + geom_point()
-P: gg-scatter
 
 Q[2]: Clean up the guppy scatter plot: axis labels "Father's ornamentation" and "Son's attractiveness", and a minimal theme
 C: ggplot(guppyFatherSonData, aes(x = fatherOrnamentation, y = sonAttractiveness)) +
   geom_point() +
   xlab("Father's ornamentation") + ylab("Son's attractiveness") + theme_minimal()
-P: gg-scatter-minimal
 
 Q[2]: Remove the grey background from a ggplot
 C: + theme_minimal()
@@ -1134,8 +1126,8 @@ C: binom.confint(x = 30, n = 87, method = "ac")
 Q[8]: Frequency table of color in MMlist
 C: MMtable <- table(MMlist$color)
 
-Q[8]: Expected counts for proportions 0.30, 0.25, 0.20, 0.25 given MMtable
-C: expected_proportions <- c(0.30, 0.25, 0.20, 0.25)
+Q[8]: Expected counts from MMtable, given the stated colour proportions 0.24, 0.13, 0.16, 0.20, 0.13, 0.14 (blue, brown, green, orange, red, yellow)
+C: expected_proportions <- c(0.24, 0.13, 0.16, 0.20, 0.13, 0.14)
 sum(MMtable) * expected_proportions
 
 Q[8]: χ² goodness-of-fit test of MMtable against expected_proportions
@@ -1158,7 +1150,6 @@ C: sex_survive_table <- table(titanicData$sex, titanicData$survive)
 
 Q[9]: Mosaic plot of sex_survive_table
 C: mosaicplot(sex_survive_table)
-P: mosaic
 
 Q[9]: Estimate the odds ratio from sex_survive_table
 C: fisher.test(sex_survive_table)$estimate
@@ -1177,14 +1168,12 @@ C: fisher.test(sex_survive_table)
 
 Q[10]: Quick histogram of age in titanicData (base R)
 C: hist(titanicData$age)
-P: base-hist
 
 Q[10]: 20 random numbers from a normal distribution with mean 13 and standard deviation 4
 C: rnorm(n = 20, mean = 13, sd = 4)
 
 Q[13]: Normal quantile (QQ) plot of age in titanicData
 C: qqnorm(titanicData$age)
-P: qqnorm
 
 Q[12]: Two-sample t-test of age between survive groups in titanicData, assuming equal variances
 C: t.test(age ~ survive, data = titanicData, var.equal = TRUE)
@@ -1231,7 +1220,6 @@ C: summary(guppyRegression)
 
 Q[17]: Residual plot for guppyRegression against fatherOrnamentation
 C: plot(residuals(guppyRegression) ~ fatherOrnamentation, data = guppyData)
-P: residual
 `;
 
 // Stable id from the question text, so saved progress survives reordering.
@@ -1270,7 +1258,7 @@ function parse(src: string): { chapters: FlashcardChapter[]; cards: Flashcard[] 
       const chapter = tag ? Number(tag[1]) : sectionChapter;
       current = { id: cardId(kind, front), chapter, kind, front, back: "" };
     } else if (current && line.startsWith("P: ")) {
-      current.plot = line.slice(3).trim() as PlotKind;
+      current.plot = line.slice(3).trim() as IllustrationKind;
     } else if (current && (line.startsWith("A: ") || line.startsWith("C: "))) {
       current.back = line.slice(3);
       if (line.startsWith("C: ")) current.code = true;

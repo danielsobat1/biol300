@@ -1,10 +1,9 @@
 // Diagrams for the concept flashcards about graphs (graph types, distribution
-// shapes, box plots, residual plots, interactions...). Unlike RPlot, these are
-// schematic textbook-style figures, not R output. Data are simulated with a
+// shapes, box plots, residual plots, interactions...). These are schematic
+// textbook-style figures, not R output (R cards show real R output instead). Data are simulated with a
 // seeded generator so every figure is the same on each visit.
 
 import type { IllustrationKind } from "../lib/flashcardData";
-import { rng, normals, qnorm, quantile } from "./RPlot";
 
 const W = 560, H = 250;
 const FONT = "Helvetica, Arial, sans-serif";
@@ -71,6 +70,42 @@ function fitLine(pts: [number, number][]) {
   const n = pts.length, mx = pts.reduce((s, p) => s + p[0], 0) / n, my = pts.reduce((s, p) => s + p[1], 0) / n;
   const b = pts.reduce((s, p) => s + (p[0] - mx) * (p[1] - my), 0) / pts.reduce((s, p) => s + (p[0] - mx) ** 2, 0);
   return (u: number) => my + b * (u - mx);
+}
+
+// ─── RANDOM DATA ───────────────────────────────────────────────────────────────
+
+function rng(seed: number) {
+  return () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function normals(n: number, mean: number, sd: number, seed: number) {
+  const r = rng(seed);
+  return Array.from({ length: n }, () => {
+    const u = Math.max(r(), 1e-9), v = r();
+    return mean + sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  });
+}
+
+function quantile(sorted: number[], q: number) {
+  const pos = (sorted.length - 1) * q, lo = Math.floor(pos);
+  return sorted[lo] + (sorted[Math.min(lo + 1, sorted.length - 1)] - sorted[lo]) * (pos - lo);
+}
+
+function qnorm(p: number): number {
+  const a = [-39.6968302866538, 220.946098424521, -275.928510446969, 138.357751867269, -30.6647980661472, 2.50662827745924];
+  const b = [-54.4760987982241, 161.585836858041, -155.698979859887, 66.8013118877197, -13.2806815528857];
+  const c = [-0.00778489400243029, -0.322396458041136, -2.40075827716184, -2.54973253934373, 4.37466414146497, 2.93816398269878];
+  const d = [0.00778469570904146, 0.32246712907004, 2.445134137143, 3.75440866190742];
+  const lo = 0.02425;
+  if (p < lo) { const q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  if (p > 1 - lo) return -qnorm(1 - p);
+  const q = p - 0.5, r = q * q;
+  return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
 }
 
 // ─── FIGURES ────────────────────────────────────────────────────────────────────

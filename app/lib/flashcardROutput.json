@@ -1,0 +1,168 @@
+{
+  "Natural logarithm of x": {
+    "text": "[1] 2.302585 2.995732 3.401197 3.688879 3.912023",
+    "note": "x <- c(10, 20, 30, 40, 50)"
+  },
+  "Square root of x": {
+    "text": "[1] 3.162278 4.472136 5.477226 6.324555 7.071068",
+    "note": "x <- c(10, 20, 30, 40, 50)"
+  },
+  "Assign the value 4 to x": {},
+  "Create a vector x containing 10, 20, 30, 40, 50": {},
+  "Convert the vector temperatureF to Celsius": {
+    "note": "temperatureF <- c(78, 85, 64, 54, 102, 98.6)"
+  },
+  "Second element of temperatureC": {
+    "text": "[1] 29.44444",
+    "note": "temperatureC is temperatureF converted to Celsius"
+  },
+  "Mean, sum and number of elements of temperatureC": {
+    "text": "[1] 26.81481\n[1] 160.8889\n[1] 6",
+    "note": "temperatureC is temperatureF converted to Celsius"
+  },
+  "Read titanic.csv from the DataForLabs folder into titanicData": {},
+  "Check that titanicData loaded correctly": {
+    "text": " passenger_class                        name           age         \n 1st:322         Carlsson,MrFransOlof     :   2   Min.   : 0.1667  \n 2nd:280         Connolly,MissKate        :   2   1st Qu.:21.0000  \n 3rd:711         Kelly,MrJames            :   2   Median :30.0000  \n                 Abbing,MrAnthony         :   1   Mean   :31.1942  \n                 Abbott,MasterEugeneJoseph:   1   3rd Qu.:41.0000  \n                 Abbott,MrRossmoreEdward  :   1   Max.   :71.0000  \n                 (Other)                  :1304   NA's   :680      \n        embarked            home_destination     sex      survive  \n            :493                    :558     female:463   no :864  \n Cherbourg  :202   NewYork,NY       : 65     male  :850   yes:449  \n Queenstown : 45   London           : 14                           \n Southampton:573   Montreal,PQ      : 10                           \n                   Cornwall/Akron,OH:  9                           \n                   Paris,France     :  9                           \n                   (Other)          :648                           "
+  },
+  "Select the variable age from titanicData": {
+    "text": "   [1] 29.0000  2.0000 30.0000 25.0000  0.9167 47.0000 63.0000 39.0000\n   [9] 58.0000 71.0000 47.0000 19.0000      NA      NA      NA 50.0000\n  [17] 24.0000 36.0000 37.0000 47.0000 26.0000 25.0000 25.0000 19.0000\n  [25] 28.0000 45.0000 39.0000 30.0000 58.0000      NA 45.0000 22.0000\n  [33]      NA 41.0000 48.0000      NA 44.0000 59.0000 60.0000 45.0000\n  [41]      NA 53.0000 58.0000 36.0000 33.0000      NA      NA 36.0000\n  [49] 36.0000 14.0000 11.0000 49.0000      NA 36.0000      NA 46.0000\n  [57] 47.0000 27.0000 31.0000      NA      NA      NA      NA 27.0000\n  [65] 26.0000      NA      NA 64.0000 37.0000 39.0000 55.0000      NA\n  [73] 70.0000 69.0000 36.0000 39.0000 38.0000      NA 27.0000 31.0000\n  [81] 27.0000      NA 31.0000 17.0000      NA      NA  4.0000 27.0000\n  [89] 50.0000 48.0000 49.0000 48.0000 39.0000 23.0000 53.0000 36.0000\n  [97]      NA      NA 30.0000 24.0000 19.0000 28.0000 23.0000 64.0000\n [105] 60.0000      NA 49.0000      NA 44.0000 22.0000 60.0000 48.0000\n [113] 37.0000 35.0000 47.0000 22.0000 45.0000 49.0000      NA 71.0000\n [121] 54.0000 38.0000 19.0000 58.0000 45.0000 23.0000 46.0000 25.0000\n [129] 21.0000 48.0000 49.0000 45.0000 36.0000      NA 55.0000 52.0000\n [137] 24.0000      NA      NA      NA 16.0000 44.0000 51.0000 42.0000\n... (147 more lines)"
+  },
+  "Load the ggplot2 package": {},
+  "Keep only the female passengers in titanicData": {
+    "text": "    passenger_class                                                      name     age    embarked                             home_destination    sex survive\n1               1st                                 Allen,MissElisabethWalton 29.0000 Southampton                                   StLouis,MO female     yes\n2               1st                                  Allison,MissHelenLoraine  2.0000 Southampton                  Montreal,PQ/Chesterville,ON female      no\n3               1st                 Allison,MrsHudsonJ.C.(BessieWaldoDaniels) 25.0000 Southampton                  Montreal,PQ/Chesterville,ON female      no\n4               1st                             Andrews,MissKorneliaTheodosia 63.0000 Southampton                                    Hudson,NY female     yes\n5               1st                   Appleton,MrsEdwardDale(CharlotteLamson) 58.0000 Southampton                            Bayside,Queens,NY female     yes\n6               1st                Astor,MrsJohnJacob(MadeleineTalmadgeForce) 19.0000   Cherbourg                                   NewYork,NY female     yes\n7               1st                                 Aubert,MrsLeontinePauline      NA   Cherbourg                                 Paris,France female     yes\n8               1st                 Baxter,MrsJames(HeleneDeLaudeniereChaput) 50.0000   Cherbourg                                  Montreal,PQ female     yes\n9               1st                Beckwith,MrsRichardLeonard(SallieMonypeny) 47.0000 Southampton                                   NewYork,NY female     yes\n10              1st                        Bishop,MrsDickinsonH.(HelenWalton) 19.0000   Cherbourg                                  Dowagiac,MI female     yes\n11              1st                                      Bonnell,MissCaroline 30.0000 Southampton                                Youngstown,OH female     yes\n12              1st                                     Bonnell,MissElizabeth 58.0000 Southampton               Birkdale,EnglandCleveland,Ohio female     yes\n13              1st                                      Bowen,MissGraceScott 45.0000   Cherbourg                               Cooperstown,NY female     yes\n14              1st                                   Bowerman,MissElsieEdith 22.0000 Southampton                StLeonards-on-Sea,EnglandOhio female     yes\n15              1st              Brown,MrsJamesJoseph(MargaretMolly\"Tobin)\"\"\" 44.0000   Cherbourg                                    Denver,CO female     yes\n16              1st                   Brown,MrsJohnMurray(CarolineLaneLamson) 59.0000 Southampton                                   Belmont,MA female     yes\n17              1st                  Bucknell,MrsWilliamRobert(EmmaElizaWard) 60.0000   Cherbourg                              Philadelphia,PA female     yes\n... (446 more lines)"
+  },
+  "Histogram of age in titanicData": {
+    "text": "`stat_bin()` using `bins = 30`. Pick better value `binwidth`.\nWarning message:\nRemoved 680 rows containing non-finite outside the scale range\n(`stat_bin()`).",
+    "image": "c1eoh3m4.png"
+  },
+  "Bar graph of sex in titanicData": {
+    "image": "c5f6z2i.png"
+  },
+  "Box plot of age by sex in titanicData": {
+    "text": "Warning message:\nRemoved 680 rows containing non-finite outside the scale range\n(`stat_boxplot()`).",
+    "image": "c1qkuxsp.png"
+  },
+  "Scatter plot of sonAttractiveness against fatherOrnamentation in guppyFatherSonData": {
+    "image": "c16h9pzv.png"
+  },
+  "Clean up the guppy scatter plot: axis labels \"Father's ornamentation\" and \"Son's attractiveness\", and a minimal theme": {
+    "image": "c1h5zkde.png"
+  },
+  "Mean and median of age in titanicData, ignoring missing values": {
+    "text": "[1] 31.19418\n[1] 30"
+  },
+  "Summary (min, quartiles, median, mean, max) of age in titanicData": {
+    "text": "   Min. 1st Qu.  Median    Mean 3rd Qu.    Max.    NA's \n 0.1667 21.0000 30.0000 31.1942 41.0000 71.0000     680 "
+  },
+  "Variance and standard deviation of height in studentData, ignoring missing values": {
+    "text": "[1] 251.051\n[1] 15.84459"
+  },
+  "Coefficient of variation (%) of salary in employeeData": {
+    "text": "[1] 16.08557",
+    "note": "employeeData$salary <- c(52000, 61000, 48500, 75000, 58000, 66500)"
+  },
+  "Interquartile range of age in surveyResults": {
+    "text": "[1] 3",
+    "note": "surveyResults$age <- c(19, 21, 20, 23, 22, 19, 25, 20, NA, 31)"
+  },
+  "95% confidence interval for the mean age in titanicData": {
+    "text": "[1] 30.04312 32.34524\nattr(,\"conf.level\")\n[1] 0.95"
+  },
+  "99% confidence interval for the mean age in titanicData": {
+    "text": "[1] 29.67976 32.70861\nattr(,\"conf.level\")\n[1] 0.99"
+  },
+  "Binomial test: 14 successes in 18 trials, null proportion 0.5": {
+    "text": "\n\tExact binomial test\n\ndata:  14 and 18\nnumber of successes = 14, number of trials = 18, p-value =\n0.03088\nalternative hypothesis: true probability of success is not equal to 0.5\n95 percent confidence interval:\n 0.5236272 0.9359080\nsample estimates:\nprobability of success \n             0.7777778 "
+  },
+  "Agresti–Coull confidence interval for 30 successes in 87 trials": {
+    "text": "         method  x  n      mean     lower     upper\n1 agresti-coull 30 87 0.3448276 0.2532164 0.4495625"
+  },
+  "Frequency table of color in MMlist": {},
+  "Expected counts from MMtable, given the stated colour proportions 0.24, 0.13, 0.16, 0.20, 0.13, 0.14 (blue, brown, green, orange, red, yellow)": {
+    "text": "[1] 13.20  7.15  8.80 11.00  7.15  7.70"
+  },
+  "χ² goodness-of-fit test of MMtable against expected_proportions": {
+    "text": "\n\tChi-squared test for given probabilities\n\ndata:  MMtable\nX-squared = 4.1851, df = 5, p-value = 0.5231"
+  },
+  "Poisson probability of exactly 3 events when the mean is 4.21": {
+    "text": "[1] 0.1846355"
+  },
+  "Poisson probabilities for 0 to 20 events with mean 4.21": {},
+  "Upper-tail P-value for χ² = 23.939 with df = 6": {
+    "text": "[1] 0.0005359236"
+  },
+  "χ² statistic for observed_combined against expected_combined": {
+    "text": "X-squared \n0.4281779 ",
+    "note": "observed_combined <- c(12, 25, 18, 10); expected_combined <- c(10.5, 24.2, 19.8, 10.5)"
+  },
+  "Contingency table of sex and survive in titanicData, saved as sex_survive_table": {},
+  "Mosaic plot of sex_survive_table": {
+    "image": "clhznmt.png"
+  },
+  "Estimate the odds ratio from sex_survive_table": {
+    "text": "odds ratio \n 0.1021212 "
+  },
+  "95% confidence interval for the odds ratio from sex_survive_table": {
+    "text": "[1] 0.07759301 0.13384845\nattr(,\"conf.level\")\n[1] 0.95"
+  },
+  "Expected counts for a χ² contingency test of sex_survive_table": {
+    "text": "        \n               no      yes\n  female 304.6702 158.3298\n  male   559.3298 290.6702"
+  },
+  "χ² contingency test of sex_survive_table (without the continuity correction)": {
+    "text": "\n\tPearson's Chi-squared test\n\ndata:  sex_survive_table\nX-squared = 327.7, df = 1, p-value < 2.2e-16"
+  },
+  "Fisher's exact test on sex_survive_table": {
+    "text": "\n\tFisher's Exact Test for Count Data\n\ndata:  sex_survive_table\np-value < 2.2e-16\nalternative hypothesis: true odds ratio is not equal to 1\n95 percent confidence interval:\n 0.07759301 0.13384845\nsample estimates:\nodds ratio \n 0.1021212 "
+  },
+  "Quick histogram of age in titanicData (base R)": {
+    "image": "c10t3ojf.png"
+  },
+  "20 random numbers from a normal distribution with mean 13 and standard deviation 4": {
+    "text": " [1] 10.494185 13.734573  9.657486 19.381123 14.318031  9.718126\n [7] 14.949716 15.953299 15.303125 11.778446 19.047125 14.559373\n[13] 10.515038  4.141200 17.499724 12.820266 12.935239 16.775345\n[19] 16.284885 15.375605",
+    "note": "Random numbers: yours will differ (run here after set.seed(1))"
+  },
+  "Two-sample t-test of age between survive groups in titanicData, assuming equal variances": {
+    "text": "\n\tTwo Sample t-test\n\ndata:  age by survive\nt = 2.0173, df = 631, p-value = 0.04409\nalternative hypothesis: true difference in means between group no and group yes is not equal to 0\n95 percent confidence interval:\n 0.06300333 4.68528476\nsample estimates:\n mean in group no mean in group yes \n         32.24811          29.87396 "
+  },
+  "Welch's t-test of age between survive groups in titanicData": {
+    "text": "\n\tWelch Two Sample t-test\n\ndata:  age by survive\nt = 1.9947, df = 570.96, p-value = 0.04655\nalternative hypothesis: true difference in means between group no and group yes is not equal to 0\n95 percent confidence interval:\n 0.03644633 4.71184176\nsample estimates:\n mean in group no mean in group yes \n         32.24811          29.87396 "
+  },
+  "Paired t-test of blackbird$logAfterImplant against blackbird$logBeforeImplant": {
+    "text": "\n\tPaired t-test\n\ndata:  blackbird$logAfterImplant and blackbird$logBeforeImplant\nt = 1.2714, df = 12, p-value = 0.2277\nalternative hypothesis: true mean difference is not equal to 0\n95 percent confidence interval:\n -0.04007695  0.15238464\nsample estimates:\nmean difference \n     0.05615385 "
+  },
+  "Levene's test for equal variance in age between survive groups in titanicData (using the mean)": {
+    "text": "Levene's Test for Homogeneity of Variance (center = mean)\n       Df F value  Pr(>F)  \ngroup   1   3.906 0.04855 *\n      631                  \n---\nSignif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1"
+  },
+  "Normal quantile (QQ) plot of age in titanicData": {
+    "image": "c1mi5taq.png"
+  },
+  "Mean age for each passenger_class in titanicData, using group_by() and summarise()": {
+    "text": "# A tibble: 3 × 2\n  passenger_class group_mean\n  <fct>                <dbl>\n1 1st                   39.7\n2 2nd                   28.3\n3 3rd                   24.5"
+  },
+  "Fit an ANOVA model of age by passenger_class in titanicData, saved as titanicANOVA": {},
+  "ANOVA table for titanicANOVA": {
+    "text": "Analysis of Variance Table\n\nResponse: age\n                 Df Sum Sq Mean Sq F value    Pr(>F)    \npassenger_class   2  26690 13344.8  75.903 < 2.2e-16 ***\nResiduals       630 110764   175.8                      \n---\nSignif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1"
+  },
+  "Tukey–Kramer test on titanicANOVA": {
+    "text": "  Tukey multiple comparisons of means\n    95% family-wise confidence level\n\nFit: aov(formula = titanicANOVA)\n\n$passenger_class\n              diff        lwr        upr     p adj\n2nd-1st -11.367459 -14.345803  -8.389115 0.0000000\n3rd-1st -15.148115 -18.192710 -12.103521 0.0000000\n3rd-2nd  -3.780656  -6.871463  -0.689849 0.0116695"
+  },
+  "Kruskal–Wallis test of age by passenger_class in titanicData": {
+    "text": "\n\tKruskal-Wallis rank sum test\n\ndata:  age by passenger_class\nKruskal-Wallis chi-squared = 116.08, df = 2, p-value < 2.2e-16"
+  },
+  "Correlation coefficient between fatherOrnamentation and sonAttractiveness in guppyData": {
+    "text": "[1] 0.6141043"
+  },
+  "Test the correlation between fatherOrnamentation and sonAttractiveness in guppyData": {
+    "text": "\n\tPearson's product-moment correlation\n\ndata:  guppyData$fatherOrnamentation and guppyData$sonAttractiveness\nt = 4.5371, df = 34, p-value = 6.784e-05\nalternative hypothesis: true correlation is not equal to 0\n95 percent confidence interval:\n 0.3577455 0.7843860\nsample estimates:\n      cor \n0.6141043 "
+  },
+  "Spearman's rank correlation between fatherOrnamentation and sonAttractiveness in guppyData": {
+    "text": "Warning message:\nCannot compute exact p-value with ties\n\n\tSpearman's rank correlation rho\n\ndata:  guppyData$fatherOrnamentation and guppyData$sonAttractiveness\nS = 3269.4, p-value = 0.0002144\nalternative hypothesis: true rho is not equal to 0\nsample estimates:\n      rho \n0.5792287 "
+  },
+  "Linear regression of sonAttractiveness on fatherOrnamentation in guppyData, saved as guppyRegression": {},
+  "Slope, intercept, R² and tests for guppyRegression": {
+    "text": "\nCall:\nlm(formula = sonAttractiveness ~ fatherOrnamentation, data = guppyData)\n\nResiduals:\n     Min       1Q   Median       3Q      Max \n-0.66888 -0.14647 -0.02119  0.27727  0.51324 \n\nCoefficients:\n                    Estimate Std. Error t value Pr(>|t|)    \n(Intercept)         0.005084   0.118988   0.043    0.966    \nfatherOrnamentation 0.982285   0.216499   4.537 6.78e-05 ***\n---\nSignif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1\n\nResidual standard error: 0.3212 on 34 degrees of freedom\nMultiple R-squared:  0.3771,\tAdjusted R-squared:  0.3588 \nF-statistic: 20.59 on 1 and 34 DF,  p-value: 6.784e-05"
+  },
+  "Residual plot for guppyRegression against fatherOrnamentation": {
+    "image": "cd3pd4u.png"
+  }
+}
