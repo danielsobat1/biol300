@@ -12,6 +12,11 @@ const PRACTICE = [
     title: "R Coding Questions",
   },
   {
+    href: "/flashcards",
+    symbol: "¶",
+    title: "Flashcards",
+  },
+  {
     href: "/r-fix",
     symbol: "✎",
     title: "Fix the Code",
@@ -199,6 +204,7 @@ export default function Home() {
               { href: "/flowchart",     label: "Flowchart" },
               { href: "/pitfalls",      label: "Pitfalls" },
               { href: "/r-coding",      label: "R Coding" },
+              { href: "/flashcards",    label: "Flashcards" },
               { href: "/about",         label: "About" },
             ].map(l => (
               <Link key={l.href} href={l.href} style={{ fontSize: 12, color: "rgba(var(--text-rgb),0.4)", textDecoration: "none" }}>{l.label}</Link>
