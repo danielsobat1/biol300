@@ -35,20 +35,17 @@ export default function StartPage() {
           display: flex;
           flex-direction: column;
           text-decoration: none;
-          border-radius: 16px;
+          border-radius: 2px;
           padding: 36px 32px 30px;
           background: var(--surface);
-          border: 1.5px solid rgba(var(--text-rgb), 0.08);
-          border-top: 4px solid var(--gold);
-          box-shadow: 0 2px 12px rgba(0,0,0,0.06);
-          transition: box-shadow 0.18s, transform 0.18s, border-color 0.18s;
+          border: 1px solid rgba(var(--text-rgb), 0.12);
+          border-top: 2px solid var(--text);
+          transition: border-color 0.15s;
           flex: 1 1 0;
           min-width: 0;
         }
         .option-card:hover {
-          box-shadow: 0 8px 32px rgba(0,0,0,0.13);
-          transform: translateY(-3px);
-          border-color: rgba(var(--text-rgb), 0.13);
+          border-color: rgba(var(--gold-rgb), 0.6);
           border-top-color: var(--gold);
         }
       `}</style>
@@ -89,7 +86,7 @@ export default function StartPage() {
             {OPTIONS.map((opt) => (
               <Link key={opt.href} href={opt.href} className="option-card">
                 {/* Icon */}
-                <div style={{ width: 52, height: 52, borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 700, fontFamily: "ui-serif, Georgia, serif", background: "rgba(var(--gold-rgb),0.1)", color: GOLD, marginBottom: 20, flexShrink: 0 }}>
+                <div style={{ fontSize: 26, lineHeight: 1, fontFamily: "var(--font-playfair), Georgia, serif", color: GOLD, marginBottom: 18, flexShrink: 0 }}>
                   {opt.symbol}
                 </div>
 

@@ -49,7 +49,16 @@ export const ONE_VAR_NODES: Record<string, FlowNode> = {
     type: 'check',
     text: 'Are you being asked if the proportion equals a specific p₀?',
     options: [
-      { label: 'Yes', nextId: 'outcome-binomial' },
+      { label: 'Yes', nextId: 'cat-2-n-check' },
+    ],
+  },
+  'cat-2-n-check': {
+    id: 'cat-2-n-check',
+    type: 'decision',
+    text: 'How large is the sample size n?',
+    options: [
+      { label: 'n ≤ 9', nextId: 'outcome-binomial' },
+      { label: 'n > 9 (too many probabilities to add by hand)', nextId: 'outcome-chi2-gof-prop' },
     ],
   },
   'outcome-binomial': {

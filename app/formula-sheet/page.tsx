@@ -20,15 +20,13 @@ export function FormulaCard({ f }: { f: Formula }) {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
-        borderRadius: 12,
-        border: `1px solid ${hovered ? "rgba(var(--gold-rgb),0.5)" : "rgba(var(--text-rgb),0.08)"}`,
-        borderLeft: hovered ? `3px solid var(--gold)` : "3px solid rgba(var(--gold-rgb),0.3)",
-        background: hovered ? "rgba(var(--gold-rgb),0.04)" : "var(--surface)",
+        borderRadius: 2,
+        border: `1px solid ${hovered ? "rgba(var(--gold-rgb),0.6)" : "rgba(var(--text-rgb),0.12)"}`,
+        borderTop: `2px solid ${hovered ? "var(--gold)" : "var(--text)"}`,
+        background: "var(--surface)",
         padding: "14px 18px",
         cursor: "default",
-        transform: hovered ? "translateY(-2px) scale(1.01)" : "translateY(0) scale(1)",
-        transition: "transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease",
-        boxShadow: hovered ? "0 6px 20px rgba(0,0,0,0.12), 0 0 0 1px rgba(var(--gold-rgb),0.18)" : "0 1px 3px rgba(0,0,0,0.05)",
+        transition: "border-color 0.15s ease",
         position: "relative",
         zIndex: hovered ? 2 : 1,
       }}
@@ -120,7 +118,7 @@ export default function FormulaSheetPage() {
             placeholder="Search formulas…"
             value={query}
             onChange={e => setQuery(e.target.value)}
-            style={{ width: "100%", boxSizing: "border-box", marginBottom: 20, padding: "9px 14px", borderRadius: 8, border: "1px solid rgba(var(--gold-rgb),0.22)", background: "rgba(var(--text-rgb),0.04)", color: "var(--text)", fontSize: 13, outline: "none" }}
+            style={{ width: "100%", boxSizing: "border-box", marginBottom: 20, padding: "9px 14px", borderRadius: 2, border: "1px solid rgba(var(--gold-rgb),0.22)", background: "rgba(var(--text-rgb),0.04)", color: "var(--text)", fontSize: 13, outline: "none" }}
           />
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 36 }}>
@@ -152,7 +150,7 @@ export default function FormulaSheetPage() {
             ))}
           </div>
 
-          <div style={{ marginTop: 48, padding: "18px 24px", borderRadius: 12, border: "1px solid rgba(var(--text-rgb),0.06)", background: "rgba(var(--text-rgb),0.02)", textAlign: "center" }}>
+          <div style={{ marginTop: 48, padding: "18px 24px", borderRadius: 2, border: "1px solid rgba(var(--text-rgb),0.06)", background: "rgba(var(--text-rgb),0.02)", textAlign: "center" }}>
             <p style={{ fontSize: 11, color: "rgba(var(--text-rgb),0.25)", margin: 0 }}>
               BIOL 300 · UBC
             </p>

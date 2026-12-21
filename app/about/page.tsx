@@ -34,7 +34,7 @@ export default function AboutPage() {
         </div>
 
         {/* Course info */}
-        <section style={{ marginBottom: 40, padding: "22px 24px", borderRadius: 14, border: "1px solid rgba(var(--gold-rgb),0.2)", background: "rgba(var(--gold-rgb),0.04)" }}>
+        <section style={{ marginBottom: 40, padding: "22px 24px", borderRadius: 2, border: "1px solid rgba(var(--text-rgb),0.12)", borderTop: "2px solid var(--text)", background: "var(--surface)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
             <div style={{ width: 3, height: 16, borderRadius: 2, background: GOLD, flexShrink: 0 }} />
             <h2 style={{ fontSize: 13, fontWeight: 700, color: "rgba(var(--text-rgb),0.7)", margin: 0 }}>About BIOL 300 at UBC</h2>
@@ -63,7 +63,7 @@ export default function AboutPage() {
               { photo: `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/daniel-sobat.jpg`, name: "Daniel Sobat", role: "Development & design" },
               { photo: `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/vikram-baliga.jpg`, name: "Vikram Baliga", role: "Content & statistical review" },
             ].map(c => (
-              <div key={c.name} style={{ flex: "1 1 200px", display: "flex", alignItems: "center", gap: 14, padding: "14px 18px", borderRadius: 10, border: "1px solid rgba(var(--text-rgb),0.07)", background: "rgba(var(--text-rgb),0.02)" }}>
+              <div key={c.name} style={{ flex: "1 1 200px", display: "flex", alignItems: "center", gap: 14, padding: "14px 18px", borderRadius: 2, border: "1px solid rgba(var(--text-rgb),0.12)", borderTop: "2px solid var(--text)", background: "var(--surface)" }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={c.photo} alt={c.name} style={{ width: 46, height: 46, borderRadius: "50%", objectFit: "cover", border: "1px solid rgba(var(--gold-rgb),0.25)", flexShrink: 0 }} />
                 <div>
@@ -76,7 +76,7 @@ export default function AboutPage() {
         </section>
 
         {/* Tools */}
-        <section style={{ marginBottom: 40, padding: "20px 24px", borderRadius: 14, border: "1px solid rgba(var(--text-rgb),0.06)", background: "rgba(var(--text-rgb),0.02)" }}>
+        <section style={{ marginBottom: 40, padding: "20px 24px", borderRadius: 2, border: "1px solid rgba(var(--text-rgb),0.12)", borderTop: "2px solid var(--text)", background: "var(--surface)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
             <div style={{ width: 3, height: 16, borderRadius: 2, background: GOLD, flexShrink: 0 }} />
             <h2 style={{ fontSize: 13, fontWeight: 700, color: "rgba(var(--text-rgb),0.7)", margin: 0 }}>What's on the site</h2>
@@ -90,7 +90,7 @@ export default function AboutPage() {
               { href: "/pitfalls",     label: "Statistical Pitfalls",      desc: "Common misconceptions with self-test scenarios" },
             ].map(item => (
               <li key={item.href}>
-                <Link href={item.href} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderRadius: 8, border: "1px solid rgba(var(--gold-rgb),0.12)", background: "rgba(var(--gold-rgb),0.03)", textDecoration: "none", transition: "border-color 0.15s" }}
+                <Link href={item.href} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderRadius: 2, border: "1px solid rgba(var(--gold-rgb),0.12)", background: "rgba(var(--gold-rgb),0.03)", textDecoration: "none", transition: "border-color 0.15s" }}
                   onMouseOver={undefined} onMouseOut={undefined}
                 >
                   <div style={{ flex: 1 }}>
@@ -105,7 +105,7 @@ export default function AboutPage() {
         </section>
 
         {/* AI disclaimer */}
-        <section style={{ marginBottom: 20, padding: "22px 24px", borderRadius: 14, border: "1px solid rgba(var(--text-rgb),0.09)", background: "rgba(var(--text-rgb),0.02)" }}>
+        <section style={{ marginBottom: 20, padding: "22px 24px", borderRadius: 2, border: "1px solid rgba(var(--text-rgb),0.12)", borderTop: "2px solid var(--text)", background: "var(--surface)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
             <div style={{ width: 3, height: 16, borderRadius: 2, background: GOLD, flexShrink: 0 }} />
             <h2 style={{ fontSize: 13, fontWeight: 700, color: "rgba(var(--text-rgb),0.7)", margin: 0 }}>AI-generated content</h2>
@@ -122,7 +122,7 @@ export default function AboutPage() {
         </section>
 
         {/* Source code */}
-        <section style={{ padding: "16px 20px", borderRadius: 12, border: "1px solid rgba(var(--text-rgb),0.06)", background: "rgba(var(--text-rgb),0.02)" }}>
+        <section style={{ padding: "16px 20px", borderRadius: 2, border: "1px solid rgba(var(--text-rgb),0.12)", borderTop: "2px solid var(--text)", background: "var(--surface)" }}>
           <p style={{ fontSize: 12, color: "rgba(var(--text-rgb),0.4)", margin: "0 0 6px", lineHeight: 1.6 }}>
             Source code
           </p>

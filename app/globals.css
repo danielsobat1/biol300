@@ -88,10 +88,20 @@ header {
 
 body {
   margin: 0;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-body-serif), "Times New Roman", Times, serif;
   -webkit-font-smoothing: antialiased;
   background: var(--bg);
   color: var(--text);
+}
+
+/* Form controls don't inherit the page font by default */
+button, input, select, textarea { font-family: inherit; }
+
+/* Academic serif headings */
+h1, h2, h3 {
+  font-family: var(--font-playfair), "Iowan Old Style", Georgia, serif;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
 }
 
 .katex { color: inherit; }

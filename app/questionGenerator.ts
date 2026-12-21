@@ -10,12 +10,25 @@ import {
   round,
   fmt,
 } from "./statisticalTables";
+import { BINOMIAL_SCENARIOS } from "./lib/scenarios/binomial";
+import { CHI_GOF_SCENARIOS } from "./lib/scenarios/chiGof";
+import { POISSON_SCENARIOS } from "./lib/scenarios/poisson";
+import { CONTINGENCY_SCENARIOS, FISHER_SCENARIOS } from "./lib/scenarios/contingency";
+import { ONE_SAMPLE_SCENARIOS } from "./lib/scenarios/oneSample";
+import { TWO_SAMPLE_SCENARIOS } from "./lib/scenarios/twoSample";
+import { PAIRED_SCENARIOS } from "./lib/scenarios/paired";
+import { ANOVA_SCENARIOS } from "./lib/scenarios/anova";
+import { CORRELATION_SCENARIOS, REGRESSION_SCENARIOS } from "./lib/scenarios/correlation";
+import { CI_MEAN_SCENARIOS } from "./lib/scenarios/ciMean";
+import { ANCOVA_SCENARIOS } from "./lib/scenarios/ancova";
+import { REPEAT_SPECS, CARD_TARGETS, URN_SPECS, COND_SPECS, TOTAL_SPECS, DIAGNOSTIC_SPECS } from "./lib/scenarios/probability";
 
 // ─── TYPES ────────────────────────────────────────────────────────────────────
 
 export type TestCategory = "calculable" | "identify-only";
 
 export type TestType =
+  | "probability"
   | "binomial"
   | "chi-square-gof"
   | "chi-square-contingency"
@@ -52,14 +65,16 @@ export type AnswerBlock =
   | { kind: "text"; text: string }
   | { kind: "formula"; label: string; formula: string; result: string }
   | { kind: "pvalue"; range: string }
-  | { kind: "conclusion"; text: string }
-  | { kind: "list"; items: string[] };
+  | { kind: "conclusion"; text: string; title?: string }
+  | { kind: "list"; items: string[] }
+  | { kind: "code"; language: string; code: string };
 
 // ─── CHAPTER MAPPING ──────────────────────────────────────────────────────────
 // Which minimum chapter unlocks each test type
 
 export const TEST_CHAPTER: Record<TestType, number> = {
   "ci-mean":                  4,   // Ch 4: Estimating with uncertainty
+  "probability":              5,   // Ch 5: Probability
   "binomial":                 7,   // Ch 7: Analyzing proportions
   "chi-square-gof":           8,   // Ch 8: Fitting probability models
   "poisson-gof":              8,
@@ -83,6 +98,7 @@ export const TEST_CHAPTER: Record<TestType, number> = {
 };
 
 export const TEST_LABELS: Record<TestType, string> = {
+  "probability":            "Probability Rules",
   "binomial":               "Binomial Test",
   "chi-square-gof":         "Chi-Square Goodness-of-Fit Test",
   "chi-square-contingency": "Chi-Square Contingency Test",
@@ -144,38 +160,83 @@ function normalApprox(rng: () => number): number {
   return s - 6; // mean=0, variance=1
 }
 
-// Binomial P-value: exact two-tailed using cumulative binomial
-// We use the table-lookup approach: report P-range from chi-square approximation
-// for large n, or exact for small n (we'll report via normal approx + Z-table)
-// For BIOL 300 purposes we use the chi-square approximation via chi^2 = z^2
-
-// Summation of binomial probabilities (exact)
-function binomialPMF(k: number, n: number, p: number): number {
-  // log scale for numerical stability
-  let logP = 0;
-  for (let i = 0; i < k; i++) logP += Math.log(n - i) - Math.log(i + 1);
-  logP += k * Math.log(p) + (n - k) * Math.log(1 - p);
-  return Math.exp(logP);
+// Decimal places for showing raw data, based on its typical size, so that the
+// shown values keep enough precision. Statistics are computed from the shown
+// (rounded) values so students' hand calculations match the answer key.
+function dataDp(typical: number): number {
+  const a = Math.abs(typical);
+  return a < 1 ? 3 : a < 1000 ? 2 : 1;
 }
 
-function binomialExactPValue(k: number, n: number, p: number): number {
-  // Two-tailed: sum probabilities ≤ P(X=k)
+// Linearly rescale values to span [lo, hi] (keeps r, slope sign and t-statistics).
+function rescale(v: number[], lo: number, hi: number): number[] {
+  const mn = Math.min(...v), mx = Math.max(...v);
+  if (mx === mn) return v.map(() => (lo + hi) / 2);
+  return v.map(x => lo + ((x - mn) / (mx - mn)) * (hi - lo));
+}
+
+type MaybeRange = { mean?: [number, number]; xRange?: [number, number]; yRange?: [number, number]; sign?: number };
+
+// ─── BINOMIAL HELPERS ─────────────────────────────────────────────────────────
+// BIOL 300 (Whitlock & Schluter) computes the two-tailed binomial P-value by hand:
+// add up Pr[X = i] for every i in the tail containing the observation (from the
+// observed value outward), then double that sum (capped at 1).
+// R's binom.test() instead sums every outcome whose probability is ≤ Pr[X = k],
+// from both tails, so its P-value often differs from the hand calculation.
+
+function choose(n: number, k: number): number {
+  if (k < 0 || k > n) return 0;
+  let c = 1;
+  for (let i = 1; i <= k; i++) c = (c * (n - k + i)) / i;
+  return Math.round(c);
+}
+
+function binomialPMF(k: number, n: number, p: number): number {
+  return choose(n, k) * Math.pow(p, k) * Math.pow(1 - p, n - k);
+}
+
+export interface BinomialHandResult {
+  tail: "right" | "left";
+  terms: { i: number; prob: number }[];
+  tailSum: number;
+  pval: number;     // 2 × tailSum, capped at 1
+  capped: boolean;
+}
+
+// Hand (W&S) method. The observation is in the right tail if k ≥ n·p₀, else the left.
+export function binomialHandPValue(k: number, n: number, p: number): BinomialHandResult {
+  const tail: "right" | "left" = k >= n * p ? "right" : "left";
+  const terms: { i: number; prob: number }[] = [];
+  if (tail === "right") for (let i = k; i <= n; i++) terms.push({ i, prob: binomialPMF(i, n, p) });
+  else for (let i = 0; i <= k; i++) terms.push({ i, prob: binomialPMF(i, n, p) });
+  const tailSum = terms.reduce((s, t) => s + t.prob, 0);
+  const raw = 2 * tailSum;
+  return { tail, terms, tailSum, pval: Math.min(raw, 1), capped: raw > 1 };
+}
+
+// R's binom.test() two-sided method (same relative tolerance R uses).
+export function binomialRPValue(k: number, n: number, p: number): number {
   const observed = binomialPMF(k, n, p);
   let pval = 0;
   for (let i = 0; i <= n; i++) {
     const prob = binomialPMF(i, n, p);
-    if (prob <= observed + 1e-10) pval += prob;
+    if (prob <= observed * (1 + 1e-7)) pval += prob;
   }
   return Math.min(pval, 1.0);
 }
 
-function binomialPRange(pval: number): string {
-  if (pval < 0.001) return "P < 0.001";
-  if (pval < 0.01)  return "0.001 < P < 0.01";
-  if (pval < 0.05)  return "0.01 < P < 0.05";
-  if (pval < 0.10)  return "0.05 < P < 0.10";
-  if (pval < 0.20)  return "0.10 < P < 0.20";
-  return "P > 0.20";
+// Probability formatter: 4 decimal places, or scientific notation (LaTeX) when tiny.
+function fmtProb(x: number): string {
+  if (x === 0) return "0";
+  if (x >= 0.0001) return x.toFixed(4);
+  const [mant, exp] = x.toExponential(2).split("e");
+  return `${mant} \\times 10^{${parseInt(exp, 10)}}`;
+}
+
+// P-value shown to 3 decimals (or "< 0.001")
+function fmtP(x: number): string {
+  if (x < 0.001) return "P < 0.001";
+  return `P = ${x.toFixed(3)}`;
 }
 
 // ─── QUESTION GENERATORS ─────────────────────────────────────────────────────
@@ -288,24 +349,41 @@ function generateBinomial(rng: () => number): GeneratedQuestion {
     },
   ];
 
-  const sc = pick(rng, scenarios);
-  const n = randInt(rng, 18, 60);
-  // bias k so half the time we get significant, half not
-  const bias = rng() > 0.5 ? 1.5 : 1.0;
-  const k = Math.round(sc.p0 * n * (rng() > 0.5 ? bias : 2 - bias));
+  const sc: (typeof scenarios)[number] & MaybeRange = pick(rng, [...scenarios, ...BINOMIAL_SCENARIOS]);
+  // BIOL 300 only uses the binomial test for small samples (n ≤ 9); for n > 9
+  // students are taught to use the χ² goodness-of-fit test instead.
+  const n = randInt(rng, 5, 9);
+  const expectedCount = n * sc.p0;
+  // Half the time pick any k; half the time push k toward a tail so that
+  // significant results come up reasonably often.
+  let k: number;
+  if (rng() < 0.5) {
+    k = randInt(rng, 0, n);
+  } else {
+    const goHigh = expectedCount <= n / 2 ? rng() < 0.8 : rng() < 0.2;
+    k = goHigh ? randInt(rng, Math.ceil(expectedCount), n) : randInt(rng, 0, Math.floor(expectedCount));
+  }
   const kClamped = Math.max(0, Math.min(n, k));
 
   const pHat = round(kClamped / n, 3);
-  const pval = binomialExactPValue(kClamped, n, sc.p0);
-  const pRange = binomialPRange(pval);
+  const hand = binomialHandPValue(kClamped, n, sc.p0);
+  const pval = hand.pval;
+  const pText = fmtP(pval);
   const significant = pval < 0.05;
+  const rP = binomialRPValue(kClamped, n, sc.p0);
+  const rMatches = Math.abs(rP - pval) < 0.0005;
+  const q0 = round(1 - sc.p0, 2);
 
   const qText = sc.context
     .replace("{n}", String(n))
     .replace("{k}", String(kClamped))
     + ` Is there evidence that the proportion of ${sc.trait} differs from the null expectation? Use α = 0.05.`;
 
-  const critNote = `The exact binomial distribution with n = ${n} and p₀ = ${sc.p0} is used. P-value is exact two-tailed.`;
+  const tailSymbol = hand.tail === "right" ? "\\geq" : "\\leq";
+  const tailEvent = `\\Pr[X ${tailSymbol} ${kClamped}]`;
+  const tailRows = hand.terms.map(t =>
+    `| $${t.i}$ | $${choose(n, t.i)}$ | $${fmtProb(t.prob)}$ |`).join("\n");
+  const sumExpr = hand.terms.map(t => fmtProb(t.prob)).join(" + ");
 
   const blocks: AnswerBlock[] = [
     { kind: "heading", text: "Test: Binomial Test" },
@@ -314,14 +392,38 @@ function generateBinomial(rng: () => number): GeneratedQuestion {
     { kind: "heading", text: "Calculation" },
     { kind: "formula",
       label: "Sample proportion",
-      formula: `$\\hat{p} = k/n = ${kClamped}/${n}$`,
+      formula: `$\\hat{p} = X/n = ${kClamped}/${n}$`,
       result: `$\\hat{p} = ${pHat}$` },
-    { kind: "text",    text: `Exact two-tailed binomial P-value with $n = ${n}$, $k = ${kClamped}$, $p_0 = ${sc.p0}$:` },
-    { kind: "pvalue",  range: pRange },
-    { kind: "text",    text: `$\\alpha = 0.05$` },
+    { kind: "formula",
+      label: "Expected number of successes under H₀",
+      formula: `$n p_0 = ${n} \\times ${sc.p0}$`,
+      result: `$${round(expectedCount, 2)}$` },
+    { kind: "text",    text: hand.tail === "right"
+        ? `The observed $X = ${kClamped}$ is at or above the expected ${round(expectedCount, 2)}, so it is in the **right tail**. Add up the probabilities of $X = ${kClamped}$ and every more extreme value, up to $X = ${n}$.`
+        : `The observed $X = ${kClamped}$ is below the expected ${round(expectedCount, 2)}, so it is in the **left tail**. Add up the probabilities of $X = ${kClamped}$ and every more extreme value, down to $X = 0$.` },
+    { kind: "text",    text: `Each term uses the binomial formula $\\Pr[X = i] = \\binom{n}{i} p_0^{\\,i} (1-p_0)^{n-i}$, with $n = ${n}$, $p_0 = ${sc.p0}$, $1 - p_0 = ${q0}$:` },
+    { kind: "text",    text: `| $i$ | $\\binom{${n}}{i}$ | $\\Pr[X = i]$ |\n|---|---|---|\n${tailRows}` },
+    { kind: "formula",
+      label: "Sum of the tail",
+      formula: `$${tailEvent} = ${sumExpr}$`,
+      result: `$${tailEvent} = ${fmtProb(hand.tailSum)}$` },
+    { kind: "formula",
+      label: "Two-tailed P-value (double the tail)",
+      formula: `$P = 2 \\times ${tailEvent} = 2 \\times ${fmtProb(hand.tailSum)}$`,
+      result: hand.capped
+        ? `$P = ${fmtProb(2 * hand.tailSum)}$, which is above 1, so $P = 1$`
+        : `$P = ${fmtProb(pval)}$` },
+    { kind: "pvalue",  range: pText },
+    { kind: "text",    text: `Compare with $\\alpha = 0.05$: ${significant ? `$P < 0.05$` : `$P \\geq 0.05$`}.` },
     { kind: "conclusion", text: significant
-        ? `We reject $H_0$. There is sufficient evidence (${pRange}, $\\alpha = 0.05$) that the proportion of ${sc.trait} ($\\hat{p} = ${pHat}$) differs significantly from the null expectation of $p_0 = ${sc.p0}$.`
-        : `We fail to reject $H_0$. There is insufficient evidence (${pRange}, $\\alpha = 0.05$) that the proportion of ${sc.trait} ($\\hat{p} = ${pHat}$) differs from the null expectation of $p_0 = ${sc.p0}$.` },
+        ? `We reject $H_0$ (${pText}). There is evidence that the proportion of ${sc.trait} ($\\hat{p} = ${pHat}$) differs from the null expectation of $p_0 = ${sc.p0}$.`
+        : `We fail to reject $H_0$ (${pText}). There is not enough evidence that the proportion of ${sc.trait} ($\\hat{p} = ${pHat}$) differs from the null expectation of $p_0 = ${sc.p0}$.` },
+    { kind: "heading", text: "Optional: checking in R" },
+    { kind: "code",    language: "r", code: `binom.test(x = ${kClamped}, n = ${n}, p = ${sc.p0}, alternative = "two.sided")` },
+    { kind: "text",    text: `R reports $P = ${rP < 0.0001 ? fmtProb(rP) : rP.toFixed(4)}$. ` + (rMatches
+        ? `Here it matches the hand calculation${sc.p0 === 0.5 ? " because the distribution is symmetric when $p_0 = 0.5$" : ""}, but that is not always true.`
+        : `This **does not match** the hand calculation above.`)
+        + ` R calculates the two-sided P-value differently: instead of doubling one tail, it adds up every outcome, in both tails, that is as unlikely as or less likely than the observed one. On handwritten exams, use the hand method: add up the tail, then multiply by 2.` },
   ];
 
   return {
@@ -410,7 +512,7 @@ function generateChiSquareGOF(rng: () => number): GeneratedQuestion {
     },
   ];
 
-  const sc = pick(rng, scenarios);
+  const sc: (typeof scenarios)[number] & MaybeRange = pick(rng, [...scenarios, ...CHI_GOF_SCENARIOS]);
   const k = sc.ratios.length;
   const totalRatio = sc.ratios.reduce((a, b) => a + b, 0);
   const minRatio = Math.min(...sc.ratios);
@@ -422,7 +524,7 @@ function generateChiSquareGOF(rng: () => number): GeneratedQuestion {
   let observed = expected.map(e => Math.max(1, Math.round(e + (rng() - 0.5) * e * 0.5)));
   // Force sum = N
   const diff = N - observed.reduce((a, b) => a + b, 0);
-  observed[0] += diff;
+  observed[observed.indexOf(Math.max(...observed))] += diff; // add rounding leftover to the largest class so no count goes negative
 
   const chiSq = observed.reduce((sum, o, i) => sum + (o - expected[i]) ** 2 / expected[i], 0);
   const df = k - 1;
@@ -437,13 +539,10 @@ function generateChiSquareGOF(rng: () => number): GeneratedQuestion {
 
   const qText = sc.context
     .replace("{N}", String(N))
-    .replace("{o1}", String(observed[0]))
-    .replace("{o2}", String(observed[1]))
-    .replace("{o3}", String(observed[2] ?? ""))
-    .replace("{o4}", String(observed[3] ?? ""));
+    .replace(/\{o(\d+)\}/g, (_, i) => String(observed[Number(i) - 1] ?? ""));
 
   const chiBlocks: AnswerBlock[] = [
-    { kind: "heading", text: k === 2 ? "Alternative Approach: Chi-Square Goodness-of-Fit" : "Test: Chi-Square Goodness-of-Fit" },
+    { kind: "heading", text: "Test: Chi-Square Goodness-of-Fit" },
     { kind: "text",    text: `$H_0$: ${sc.null0}` },
     { kind: "text",    text: `$H_a$: ${sc.altH}` },
     { kind: "heading", text: "Calculation" },
@@ -461,34 +560,12 @@ function generateChiSquareGOF(rng: () => number): GeneratedQuestion {
         : `We fail to reject $H_0$ ($\\chi^2 = ${fmt(chiSq, 3)}$, $df = ${df}$, ${pRange}, $\\alpha = 0.05$). The data are consistent with the expected distribution.` },
   ];
 
-  let blocks: AnswerBlock[];
-
-  if (k === 2) {
-    const p0 = sc.ratios[0] / totalRatio;
-    const binomPVal = binomialExactPValue(observed[0], N, p0);
-    const binomPRange = binomialPRange(binomPVal);
-    const pHat = round(observed[0] / N, 3);
-    const binomSig = binomPVal < 0.05;
-    blocks = [
-      { kind: "heading", text: "Test: Binomial Test" },
-      { kind: "text", text: `$H_0$: ${sc.null0}` },
-      { kind: "text", text: `$H_a$: ${sc.altH}` },
-      { kind: "heading", text: "Calculation" },
-      { kind: "formula",
-        label: "Sample proportion",
-        formula: `$\\hat{p} = k/n = ${observed[0]}/${N}$`,
-        result: `$\\hat{p} = ${pHat}$` },
-      { kind: "text", text: `Exact two-tailed binomial P-value ($n = ${N}$, $k = ${observed[0]}$, $p_0 = ${fmt(p0, 4)}$):` },
-      { kind: "pvalue", range: binomPRange },
-      { kind: "conclusion", text: binomSig
-          ? `We reject $H_0$ ($\\hat{p} = ${pHat}$, ${binomPRange}, $\\alpha = 0.05$). There is significant evidence the proportion deviates from $p_0 = ${fmt(p0, 4)}$.`
-          : `We fail to reject $H_0$ ($\\hat{p} = ${pHat}$, ${binomPRange}, $\\alpha = 0.05$). The data are consistent with $p_0 = ${fmt(p0, 4)}$.` },
-      { kind: "text", text: `**Note:** Since there are only two categories, either test is valid. The $\\chi^2$ GOF uses an approximation ($\\chi^2 \\approx z^2$); the binomial test gives an exact P-value. Both should reach the same conclusion.` },
-      ...chiBlocks,
-    ];
-  } else {
-    blocks = chiBlocks;
-  }
+  const blocks: AnswerBlock[] = k === 2
+    ? [
+        ...chiBlocks,
+        { kind: "text", text: `**Why not a binomial test?** With only two categories a binomial test is possible in principle, but with $n = ${N}$ (more than 9) it would mean adding up a very large number of individual binomial probabilities by hand. For $n > 9$, use the $\\chi^2$ goodness-of-fit test.` },
+      ]
+    : chiBlocks;
 
   return {
     id: `chi-gof-${Date.now()}`,
@@ -512,7 +589,7 @@ function generatePoissonGOF(rng: () => number): GeneratedQuestion {
     { thing: "bird nests", context: "active bird nests per 1 ha woodland plot", per: "plot" },
   ];
 
-  const sc = pick(rng, scenarios);
+  const sc: (typeof scenarios)[number] & MaybeRange = pick(rng, [...scenarios, ...POISSON_SCENARIOS]);
   const mu = round(randBetween(rng, 1.5, 4.0), 1);
   const nUnits = randInt(rng, 80, 200);
 
@@ -535,7 +612,7 @@ function generatePoissonGOF(rng: () => number): GeneratedQuestion {
 
   let observed = expected.map(e => Math.max(0, Math.round(e + (rng() - 0.5) * e * 0.6)));
   const diff = nUnits - observed.reduce((a, b) => a + b, 0);
-  observed[0] += diff;
+  observed[observed.indexOf(Math.max(...observed))] += diff; // add rounding leftover to the largest class so no count goes negative
 
   const labels = ["0", "1", "2", "3", "4", `≥${maxK}`];
 
@@ -700,7 +777,7 @@ function generateChiContingency(rng: () => number): GeneratedQuestion {
     },
   ];
 
-  const sc = pick(rng, scenarios);
+  const sc: (typeof scenarios)[number] & MaybeRange = pick(rng, [...scenarios, ...CONTINGENCY_SCENARIOS]);
   const r = sc.rows.length;
   const c = sc.cols.length;
 
@@ -833,7 +910,7 @@ function generateOneSampleT(rng: () => number): GeneratedQuestion {
     { context: "The mean clutch size of great tits (*Parus major*) in a long-term study woodland is 9.3 eggs. A researcher recorded clutch size in {n} nests from an urban park to compare with this reference:", mu0: 9.3, unit: "eggs", variable: "mean clutch size", direction: "two" },
   ];
 
-  const sc = pick(rng, scenarios);
+  const sc: (typeof scenarios)[number] & MaybeRange = pick(rng, [...scenarios, ...ONE_SAMPLE_SCENARIOS]);
   const n = randInt(rng, 8, 25);
   // Target a test statistic between 0.5 and 4 (mix of significant/not)
   const targetT = (rng() > 0.5 ? 1 : -1) * randBetween(rng, 0.8, 3.8);
@@ -847,7 +924,8 @@ function generateOneSampleT(rng: () => number): GeneratedQuestion {
   // Adjust to match exact mean and sd
   const dm = mean(data);
   const ds = sampleSd(data);
-  const adjustedData = data.map(x => trueMean + (x - dm) * (trueSd / ds));
+  const dp = dataDp(sc.mu0);
+  const adjustedData = data.map(x => round(trueMean + (x - dm) * (trueSd / ds), dp));
 
   const yBar = round(mean(adjustedData), 3);
   const s = round(sampleSd(adjustedData), 3);
@@ -858,7 +936,7 @@ function generateOneSampleT(rng: () => number): GeneratedQuestion {
   const tCrit = round(lookupTCritical(df, 0.05), 3);
   const significant = Math.abs(tStat) > tCrit;
 
-  const dataStr = adjustedData.map(x => round(x, 2)).join(", ");
+  const dataStr = adjustedData.join(", ");
 
   const qText = sc.context.replace("{n}", String(n)) + `\n\n${dataStr}\n\nTest whether the ${sc.variable} differs significantly from ${sc.mu0} ${sc.unit}. Use α = 0.05.`;
 
@@ -923,10 +1001,11 @@ function generateTwoSampleT(rng: () => number): GeneratedQuestion {
     { context: "A physiologist measured gill Na⁺/K⁺-ATPase activity (μmol/mg protein/hr) in juvenile Atlantic salmon (*Salmo salar*) before and after acclimation to seawater versus freshwater.", group1: "Seawater-acclimated", group2: "Freshwater-acclimated", unit: "μmol/mg/hr", variable: "mean gill ATPase activity" },
   ];
 
-  const sc = pick(rng, scenarios);
+  const sc: (typeof scenarios)[number] & MaybeRange = pick(rng, [...scenarios, ...TWO_SAMPLE_SCENARIOS]);
   const n1 = randInt(rng, 8, 20);
   const n2 = randInt(rng, 8, 20);
-  const trueMu1 = randBetween(rng, 10, 100);
+  const trueMu1 = sc.mean ? randBetween(rng, sc.mean[0], sc.mean[1]) : randBetween(rng, 10, 100);
+  const dp2 = dataDp(trueMu1);
   const deltaMu = (rng() > 0.5 ? 1 : -1) * randBetween(rng, 0, trueMu1 * 0.35);
   const trueMu2 = trueMu1 + deltaMu;
   const sdFactor = rng() > 0.5 ? 1.0 : (useWelch ? randBetween(rng, 1.5, 3.0) : 1.0);
@@ -937,7 +1016,7 @@ function generateTwoSampleT(rng: () => number): GeneratedQuestion {
   const makeData = (n: number, mu: number, sd: number) => {
     const d = Array.from({ length: n }, () => mu + normalApprox(rng) * sd);
     const dm = mean(d); const ds = sampleSd(d);
-    return d.map(x => mu + (x - dm) * (sd / ds));
+    return d.map(x => round(mu + (x - dm) * (sd / ds), dp2));
   };
   const d1 = makeData(n1, trueMu1, trueSD1);
   const d2 = makeData(n2, trueMu2, trueSD2);
@@ -976,8 +1055,8 @@ function generateTwoSampleT(rng: () => number): GeneratedQuestion {
   const significant = Math.abs(tStat) > tCrit;
   const testName = useWelch && Math.abs(s1 / s2 - 1) >= 0.3 ? "Welch's Two-Sample t-Test" : "Two-Sample t-Test (Pooled Variance)";
 
-  const d1str = d1.map(x => round(x, 2)).join(", ");
-  const d2str = d2.map(x => round(x, 2)).join(", ");
+  const d1str = d1.join(", ");
+  const d2str = d2.join(", ");
 
   const qText = `${sc.context}\n\n**${sc.group1}** (n = ${n1}): ${d1str}\n\n**${sc.group2}** (n = ${n2}): ${d2str}\n\nTest whether the ${sc.variable} differs between the two groups. Use α = 0.05.`;
 
@@ -1029,16 +1108,22 @@ function generatePairedT(rng: () => number): GeneratedQuestion {
     { context: "A microbiologist measured optical density (OD₆₀₀) of {n} bacterial cultures before and after adding a specific growth inhibitor at sub-lethal concentration.", before: "Before inhibitor", after: "After inhibitor", unit: "OD₆₀₀", variable: "optical density" },
   ];
 
-  const sc = pick(rng, scenarios);
+  const sc: (typeof scenarios)[number] & MaybeRange = pick(rng, [...scenarios, ...PAIRED_SCENARIOS]);
   const n = randInt(rng, 7, 18);
-  const trueMuBefore = randBetween(rng, 20, 100);
-  const trueDelta = (rng() > 0.5 ? 1 : -1) * randBetween(rng, 0, trueMuBefore * 0.25);
-  const trueSDd = randBetween(rng, Math.abs(trueDelta) * 0.5 + 1, trueMuBefore * 0.15);
+  const trueMuBefore = sc.mean ? randBetween(rng, sc.mean[0], sc.mean[1]) : randBetween(rng, 20, 100);
+  // Spread of individuals (before) and of the within-individual differences.
+  const sdBetween = randBetween(rng, trueMuBefore * 0.08, trueMuBefore * 0.18);
+  const sdDiff = randBetween(rng, trueMuBefore * 0.03, trueMuBefore * 0.10);
+  // Pick the mean difference so t lands near a target between 0.3 and 4.5:
+  // roughly half of questions are significant, half are not.
+  const targetT = randBetween(rng, 0.3, 4.5);
+  const trueDelta = (rng() > 0.5 ? 1 : -1) * targetT * sdDiff / Math.sqrt(n);
+  const dpP = dataDp(trueMuBefore);
 
   // Generate paired data
-  const before = Array.from({ length: n }, () => trueMuBefore + normalApprox(rng) * trueSDd);
-  const after = before.map(b => b + trueDelta + normalApprox(rng) * trueSDd * 0.5);
-  const diffs = before.map((b, i) => after[i] - b);
+  const before = Array.from({ length: n }, () => round(trueMuBefore + normalApprox(rng) * sdBetween, dpP));
+  const after = before.map(b => round(b + trueDelta + normalApprox(rng) * sdDiff, dpP));
+  const diffs = before.map((b, i) => round(after[i] - b, dpP));
 
   const dBar = round(mean(diffs), 3);
   const sd = round(sampleSd(diffs), 3);
@@ -1050,7 +1135,7 @@ function generatePairedT(rng: () => number): GeneratedQuestion {
   const significant = Math.abs(tStat) > tCrit;
 
   const table = before.map((b, i) =>
-    `| ${i + 1} | ${round(b, 2)} | ${round(after[i], 2)} | ${round(diffs[i], 2)} |`
+    `| ${i + 1} | ${b} | ${after[i]} | ${diffs[i]} |`
   ).join("\n");
 
   const qText = sc.context.replace("{n}", String(n)) +
@@ -1064,7 +1149,7 @@ function generatePairedT(rng: () => number): GeneratedQuestion {
     { kind: "text",    text: `$H_0$: $\\mu_d = 0$ (mean difference in ${sc.variable} = 0)` },
     { kind: "text",    text: `$H_a$: $\\mu_d \\neq 0$ (mean difference in ${sc.variable} ≠ 0)` },
     { kind: "text",    text: "Differences (d = After − Before):" },
-    { kind: "text",    text: diffs.map(d => round(d, 2)).join(", ") },
+    { kind: "text",    text: diffs.join(", ") },
     { kind: "heading", text: "Calculation" },
     { kind: "formula",
       label: "Mean difference",
@@ -1116,12 +1201,13 @@ function generateANOVA(rng: () => number): GeneratedQuestion {
     { context: "An ornithologist measured egg hatching mass (g) of blue tits (*Cyanistes caeruleus*) from nests in three habitat types.", groups: ["Deciduous woodland", "Mixed forest", "Urban garden"], unit: "g", variable: "hatching mass" },
   ];
 
-  const sc = pick(rng, scenarios);
+  const sc: (typeof scenarios)[number] & MaybeRange = pick(rng, [...scenarios, ...ANOVA_SCENARIOS]);
   const k = sc.groups.length;
   const nPerGroup = randInt(rng, 5, 10);
   const N = k * nPerGroup;
 
-  const grandMu = randBetween(rng, 20, 80);
+  const grandMu = sc.mean ? randBetween(rng, sc.mean[0], sc.mean[1]) : randBetween(rng, 20, 80);
+  const dpA = Math.abs(grandMu) < 1 ? 3 : Math.abs(grandMu) < 10 ? 2 : 1;
   const groupEffect = randBetween(rng, 0.05, 0.25); // effect size
   const withinSD = randBetween(rng, grandMu * 0.08, grandMu * 0.18);
 
@@ -1135,7 +1221,7 @@ function generateANOVA(rng: () => number): GeneratedQuestion {
   const groupData: number[][] = trueGroupMeans.map(mu => {
     const d = Array.from({ length: nPerGroup }, () => mu + normalApprox(rng) * withinSD);
     const dm = mean(d); const ds = sampleSd(d);
-    return d.map(x => mu + (x - dm) * (withinSD / ds));
+    return d.map(x => round(mu + (x - dm) * (withinSD / ds), dpA));
   });
 
   // Summary stats
@@ -1162,7 +1248,7 @@ function generateANOVA(rng: () => number): GeneratedQuestion {
 
   // Build data table
   const dataTable = sc.groups.map((g, i) =>
-    `| ${g} | ${groupData[i].map(x => round(x, 1)).join(", ")} | ${groupMeans[i]} | ${groupSDs[i]} |`
+    `| ${g} | ${groupData[i].join(", ")} | ${groupMeans[i]} | ${groupSDs[i]} |`
   ).join("\n");
 
   const qText = `${sc.context}\n\n| Group | Data | Mean | SD |\n|-------|------|------|----|\n${dataTable}\n\nTest whether ${sc.variable} differs among groups. Use α = 0.05.`;
@@ -1216,21 +1302,22 @@ function generateANOVA(rng: () => number): GeneratedQuestion {
 
 function generateCorrelation(rng: () => number): GeneratedQuestion {
   const scenarios = [
-    { context: "A wildlife biologist recorded body mass (kg) and home range area (km²) for {n} GPS-tracked wolves.", x: "Body mass (kg)", y: "Home range (km²)", xSymbol: "body mass", ySymbol: "home range area" },
-    { context: "A physiologist measured incubation temperature (°C) and hatching success rate (%) for {n} sea turtle clutches.", x: "Temperature (°C)", y: "Hatching success (%)", xSymbol: "incubation temperature", ySymbol: "hatching success" },
-    { context: "An evolutionary biologist measured tarsus length (mm) and wing length (mm) in {n} house sparrows (*Passer domesticus*).", x: "Tarsus length (mm)", y: "Wing length (mm)", xSymbol: "tarsus length", ySymbol: "wing length" },
-    { context: "A microbiologist measured colony age (days) and antibiotic resistance (MIC, μg/mL) in {n} bacterial cultures.", x: "Colony age (days)", y: "MIC (μg/mL)", xSymbol: "colony age", ySymbol: "antibiotic resistance" },
-    { context: "A limnologist measured dissolved oxygen (mg/L) and fish biomass (kg/ha) across {n} lakes.", x: "Dissolved O₂ (mg/L)", y: "Fish biomass (kg/ha)", xSymbol: "dissolved oxygen", ySymbol: "fish biomass" },
-    { context: "A plant ecologist measured canopy openness (%) and seedling height (cm) at {n} sampling points in a temperate forest understory.", x: "Canopy openness (%)", y: "Seedling height (cm)", xSymbol: "canopy openness", ySymbol: "seedling height" },
-    { context: "A herpetologist measured snout-vent length (mm) and clutch size (number of eggs) in {n} individual painted turtles (*Chrysemys picta*).", x: "SVL (mm)", y: "Clutch size", xSymbol: "snout-vent length", ySymbol: "clutch size" },
-    { context: "A physiologist measured daily energy expenditure (kJ/day) and lean body mass (kg) in {n} free-ranging arctic ground squirrels.", x: "Lean body mass (kg)", y: "Energy expenditure (kJ/day)", xSymbol: "lean body mass", ySymbol: "daily energy expenditure" },
-    { context: "A marine biologist recorded water depth (m) and sea urchin density (individuals/m²) at {n} rocky-reef survey stations.", x: "Depth (m)", y: "Urchin density (ind./m²)", xSymbol: "water depth", ySymbol: "sea urchin density" },
-    { context: "An entomologist measured mean temperature (°C) and development time (days from egg to adult) for {n} populations of *Drosophila melanogaster* reared at different laboratory temperatures.", x: "Temperature (°C)", y: "Development time (days)", xSymbol: "rearing temperature", ySymbol: "development time" },
+    { context: "A wildlife biologist recorded body mass (kg) and home range area (km²) for {n} GPS-tracked wolves.", x: "Body mass (kg)", y: "Home range (km²)", xSymbol: "body mass", ySymbol: "home range area", sign: 1 },
+    { context: "A physiologist measured incubation temperature (°C) and hatching success rate (%) for {n} sea turtle clutches.", x: "Temperature (°C)", y: "Hatching success (%)", xSymbol: "incubation temperature", ySymbol: "hatching success", sign: 1 },
+    { context: "An evolutionary biologist measured tarsus length (mm) and wing length (mm) in {n} house sparrows (*Passer domesticus*).", x: "Tarsus length (mm)", y: "Wing length (mm)", xSymbol: "tarsus length", ySymbol: "wing length", sign: 1 },
+    { context: "A microbiologist measured colony age (days) and antibiotic resistance (MIC, μg/mL) in {n} bacterial cultures.", x: "Colony age (days)", y: "MIC (μg/mL)", xSymbol: "colony age", ySymbol: "antibiotic resistance", sign: 1 },
+    { context: "A limnologist measured dissolved oxygen (mg/L) and fish biomass (kg/ha) across {n} lakes.", x: "Dissolved O₂ (mg/L)", y: "Fish biomass (kg/ha)", xSymbol: "dissolved oxygen", ySymbol: "fish biomass", sign: 1 },
+    { context: "A plant ecologist measured canopy openness (%) and seedling height (cm) at {n} sampling points in a temperate forest understory.", x: "Canopy openness (%)", y: "Seedling height (cm)", xSymbol: "canopy openness", ySymbol: "seedling height", sign: 1 },
+    { context: "A herpetologist measured snout-vent length (mm) and clutch size (number of eggs) in {n} individual painted turtles (*Chrysemys picta*).", x: "SVL (mm)", y: "Clutch size", xSymbol: "snout-vent length", ySymbol: "clutch size", sign: 1 },
+    { context: "A physiologist measured daily energy expenditure (kJ/day) and lean body mass (kg) in {n} free-ranging arctic ground squirrels.", x: "Lean body mass (kg)", y: "Energy expenditure (kJ/day)", xSymbol: "lean body mass", ySymbol: "daily energy expenditure", sign: 1 },
+    { context: "A marine biologist recorded water depth (m) and sea urchin density (individuals/m²) at {n} rocky-reef survey stations.", x: "Depth (m)", y: "Urchin density (ind./m²)", xSymbol: "water depth", ySymbol: "sea urchin density", sign: -1 },
+    { context: "An entomologist measured mean temperature (°C) and development time (days from egg to adult) for {n} populations of *Drosophila melanogaster* reared at different laboratory temperatures.", x: "Temperature (°C)", y: "Development time (days)", xSymbol: "rearing temperature", ySymbol: "development time", sign: -1 },
   ];
 
-  const sc = pick(rng, scenarios);
+  const sc: (typeof scenarios)[number] & MaybeRange = pick(rng, [...scenarios, ...CORRELATION_SCENARIOS]);
   const n = randInt(rng, 10, 25);
-  const trueR = (rng() > 0.5 ? 1 : -1) * randBetween(rng, 0.1, 0.95);
+  // Use the scenario's biologically expected direction (weak relationships can still come out either way by chance).
+  const trueR = (sc.sign ?? (rng() > 0.5 ? 1 : -1)) * randBetween(rng, 0.1, 0.95);
 
   // Generate bivariate normal data with correlation trueR
   const muX = randBetween(rng, 5, 50);
@@ -1244,6 +1331,10 @@ function generateCorrelation(rng: () => number): GeneratedQuestion {
     const z2 = (rng() + rng() + rng() - 1.5) * 1.1547;
     xs.push(muX + sdX * z1);
     ys.push(muY + sdY * (trueR * z1 + Math.sqrt(1 - trueR ** 2) * z2));
+  }
+  if (sc.xRange && sc.yRange) {
+    const rx = rescale(xs, sc.xRange[0], sc.xRange[1]), ry = rescale(ys, sc.yRange[0], sc.yRange[1]);
+    xs.splice(0, n, ...rx); ys.splice(0, n, ...ry);
   }
 
   const xBar = mean(xs);
@@ -1302,27 +1393,33 @@ function generateRegression(rng: () => number): GeneratedQuestion {
   const includeCI = rng() > 0.5;
 
   const scenarios = [
-    { context: "A biologist measured body length (cm) (X) and tail length (cm) (Y) in {n} lizards.", x: "Body length (cm)", y: "Tail length (cm)", xSym: "body length", ySym: "tail length" },
-    { context: "A limnologist measured water temperature (°C) (X) and algal biomass (mg/L) (Y) in {n} lake samples.", x: "Temperature (°C)", y: "Algal biomass (mg/L)", xSym: "water temperature", ySym: "algal biomass" },
-    { context: "An ecologist recorded tree diameter at breast height (cm) (X) and canopy area (m²) (Y) for {n} trees.", x: "DBH (cm)", y: "Canopy area (m²)", xSym: "tree diameter", ySym: "canopy area" },
-    { context: "A physiologist recorded age (years) (X) and maximum oxygen uptake (mL/kg/min) (Y) in {n} participants.", x: "Age (years)", y: "VO₂_max (mL/kg/min)", xSym: "age", ySym: "maximum oxygen uptake" },
-    { context: "A pharmacologist measured drug concentration (μg/mL) (X) and response (% inhibition) (Y) in {n} experiments.", x: "Concentration (μg/mL)", y: "% Inhibition", xSym: "drug concentration", ySym: "response" },
-    { context: "A wildlife biologist measured individual body mass (g) (X) and litter size (number of pups) (Y) in {n} female bank voles (*Myodes glareolus*).", x: "Body mass (g)", y: "Litter size", xSym: "maternal body mass", ySym: "litter size" },
-    { context: "A stream ecologist measured watershed area (km²) (X) and mean annual discharge (m³/s) (Y) for {n} gauged catchments.", x: "Watershed area (km²)", y: "Mean annual discharge (m³/s)", xSym: "watershed area", ySym: "mean annual discharge" },
-    { context: "A plant physiologist measured soil moisture content (%) (X) and leaf water potential (MPa) (Y) in {n} individual *Quercus robur* saplings during a summer drought.", x: "Soil moisture (%)", y: "Leaf water potential (MPa)", xSym: "soil moisture", ySym: "leaf water potential" },
-    { context: "A behavioural ecologist measured ambient temperature (°C) (X) and time spent basking (min/hr) (Y) by {n} individual common lizards (*Zootoca vivipara*) on sunny mornings.", x: "Temperature (°C)", y: "Basking time (min/hr)", xSym: "ambient temperature", ySym: "basking time" },
-    { context: "A marine ecologist measured depth (m) (X) and macroalgal cover (%) (Y) at {n} permanently marked subtidal quadrats.", x: "Depth (m)", y: "Macroalgal cover (%)", xSym: "depth", ySym: "macroalgal cover" },
+    { context: "A biologist measured body length (cm) (X) and tail length (cm) (Y) in {n} lizards.", x: "Body length (cm)", y: "Tail length (cm)", xSym: "body length", ySym: "tail length", sign: 1 },
+    { context: "A limnologist measured water temperature (°C) (X) and algal biomass (mg/L) (Y) in {n} lake samples.", x: "Temperature (°C)", y: "Algal biomass (mg/L)", xSym: "water temperature", ySym: "algal biomass", sign: 1 },
+    { context: "An ecologist recorded tree diameter at breast height (cm) (X) and canopy area (m²) (Y) for {n} trees.", x: "DBH (cm)", y: "Canopy area (m²)", xSym: "tree diameter", ySym: "canopy area", sign: 1 },
+    { context: "A physiologist recorded age (years) (X) and maximum oxygen uptake (mL/kg/min) (Y) in {n} participants.", x: "Age (years)", y: "VO₂_max (mL/kg/min)", xSym: "age", ySym: "maximum oxygen uptake", sign: -1 },
+    { context: "A pharmacologist measured drug concentration (μg/mL) (X) and response (% inhibition) (Y) in {n} experiments.", x: "Concentration (μg/mL)", y: "% Inhibition", xSym: "drug concentration", ySym: "response", sign: 1 },
+    { context: "A wildlife biologist measured individual body mass (g) (X) and litter size (number of pups) (Y) in {n} female bank voles (*Myodes glareolus*).", x: "Body mass (g)", y: "Litter size", xSym: "maternal body mass", ySym: "litter size", sign: 1 },
+    { context: "A stream ecologist measured watershed area (km²) (X) and mean annual discharge (m³/s) (Y) for {n} gauged catchments.", x: "Watershed area (km²)", y: "Mean annual discharge (m³/s)", xSym: "watershed area", ySym: "mean annual discharge", sign: 1 },
+    { context: "A plant physiologist measured soil moisture content (%) (X) and leaf water potential (MPa) (Y) in {n} individual *Quercus robur* saplings during a summer drought.", x: "Soil moisture (%)", y: "Leaf water potential (MPa)", xSym: "soil moisture", ySym: "leaf water potential", sign: 1 },
+    { context: "A behavioural ecologist measured ambient temperature (°C) (X) and time spent basking (min/hr) (Y) by {n} individual common lizards (*Zootoca vivipara*) on sunny mornings.", x: "Temperature (°C)", y: "Basking time (min/hr)", xSym: "ambient temperature", ySym: "basking time", sign: -1 },
+    { context: "A marine ecologist measured depth (m) (X) and macroalgal cover (%) (Y) at {n} permanently marked subtidal quadrats.", x: "Depth (m)", y: "Macroalgal cover (%)", xSym: "depth", ySym: "macroalgal cover", sign: -1 },
   ];
 
-  const sc = pick(rng, scenarios);
+  const sc: (typeof scenarios)[number] & MaybeRange = pick(rng, [...scenarios, ...REGRESSION_SCENARIOS]);
   const n = randInt(rng, 10, 22);
-  const trueB = (rng() > 0.5 ? 1 : -1) * randBetween(rng, 0.3, 5.0);
+  const trueB = (sc.sign ?? (rng() > 0.5 ? 1 : -1)) * randBetween(rng, 0.3, 5.0);
   const trueA = randBetween(rng, 2, 30);
   const xRange = randBetween(rng, 5, 30);
-  const errSD = Math.abs(trueB * xRange * 0.15);
+  // Choose the scatter so the slope's t-statistic lands near a target between
+  // 0.3 and 4.5: roughly half of questions are significant, half are not.
+  // SE(b) ≈ errSD / √SSx, with SSx ≈ n·xRange²/12 for evenly spread x.
+  const targetT = randBetween(rng, 0.3, 4.5);
+  const errSD = Math.abs(trueB) * Math.sqrt(n * xRange * xRange / 12) / targetT;
 
-  const xs = Array.from({ length: n }, () => randBetween(rng, 2, 2 + xRange));
-  const ys = xs.map(x => trueA + trueB * x + normalApprox(rng) * errSD);
+  const xs0 = Array.from({ length: n }, () => randBetween(rng, 2, 2 + xRange));
+  const ys0 = xs0.map(x => trueA + trueB * x + normalApprox(rng) * errSD);
+  const xs = sc.xRange ? rescale(xs0, sc.xRange[0], sc.xRange[1]) : xs0;
+  const ys = sc.yRange ? rescale(ys0, sc.yRange[0], sc.yRange[1]) : ys0;
 
   const xBar = mean(xs);
   const yBar = mean(ys);
@@ -1414,13 +1511,14 @@ function generateCIMean(rng: () => number): GeneratedQuestion {
     { context: "A marine biologist measured mantle length (mm) of {n} common cuttlefish (*Sepia officinalis*) caught by trawl survey in a coastal embayment.", unit: "mm", variable: "mean mantle length" },
   ];
 
-  const sc = pick(rng, scenarios);
+  const sc: (typeof scenarios)[number] & MaybeRange = pick(rng, [...scenarios, ...CI_MEAN_SCENARIOS]);
   const n = randInt(rng, 8, 22);
-  const trueMu = randBetween(rng, 20, 80);
+  const trueMu = sc.mean ? randBetween(rng, sc.mean[0], sc.mean[1]) : randBetween(rng, 20, 80);
   const trueSD = randBetween(rng, trueMu * 0.08, trueMu * 0.2);
+  const dpC = dataDp(trueMu);
   const data = Array.from({ length: n }, () => trueMu + normalApprox(rng) * trueSD);
   const dm = mean(data); const ds = sampleSd(data);
-  const adj = data.map(x => trueMu + (x - dm) * (trueSD / ds));
+  const adj = data.map(x => round(trueMu + (x - dm) * (trueSD / ds), dpC));
 
   const yBar = round(mean(adj), 3);
   const s = round(sampleSd(adj), 3);
@@ -1430,7 +1528,7 @@ function generateCIMean(rng: () => number): GeneratedQuestion {
   const lo = round(yBar - tCrit * se, 3);
   const hi = round(yBar + tCrit * se, 3);
 
-  const dataStr = adj.map(x => round(x, 2)).join(", ");
+  const dataStr = adj.join(", ");
   const qText = sc.context.replace("{n}", String(n)) +
     `\n\n${dataStr}\n\nCalculate the 95% confidence interval for the ${sc.variable}. Use α = 0.05.`;
 
@@ -1521,7 +1619,7 @@ function generateFishersExact(rng: () => number): GeneratedQuestion {
     },
   ];
 
-  const sc = pick(rng, scenarios);
+  const sc: (typeof scenarios)[number] & MaybeRange = pick(rng, [...scenarios, ...FISHER_SCENARIOS]);
 
   // Generate a small 2×2 table that violates chi-square assumptions.
   // Strategy: one row has a very small total so ≥1 expected cell < 1 or
@@ -1605,6 +1703,446 @@ function generateFishersExact(rng: () => number): GeneratedQuestion {
   };
 }
 
+// ─── PROBABILITY (CH. 5) ──────────────────────────────────────────────────────
+// Rule-based probability problems: "none", "at least one", conditional
+// probability, the law of total probability, and Bayes' theorem (basic events
+// only, not Bayesian statistics).
+
+export type ProbabilityKind = "none" | "at-least-one" | "conditional" | "total-probability" | "bayes";
+
+export const PROBABILITY_KIND_LABELS: Record<ProbabilityKind, string> = {
+  "none":              "Probability of “none”",
+  "at-least-one":      "Probability of “at least one”",
+  "conditional":       "Conditional probability",
+  "total-probability": "Law of total probability",
+  "bayes":             "Bayes’ theorem",
+};
+
+// Clean decimal for display (drops float noise and trailing zeros)
+function num(x: number, d = 4): string {
+  return String(parseFloat(x.toFixed(d)));
+}
+function f4(x: number): string { return x > 0 && x < 0.0001 ? fmtProb(x) : x.toFixed(4); }
+
+// Independent repeated trials: event with probability p on each of n trials.
+interface RepeatScenario {
+  build: (rng: () => number) => { text: string; p: number; pLatex: string; qLatex: string; n: number; trialName: string; trials?: string; noneQ: string; atLeastQ: string };
+}
+
+function repeatScenarios(): RepeatScenario[] {
+  return [
+    { build: rng => {
+        const n = randInt(rng, 4, 12);
+        const face = randInt(rng, 1, 6);
+        return { text: `You roll a fair six-sided die ${n} times.`, p: 1 / 6, pLatex: "\\tfrac{1}{6}", qLatex: "\\tfrac{5}{6}", n,
+          trialName: "roll", noneQ: `none of the ${n} rolls is a ${face}`, atLeastQ: `at least one of the ${n} rolls is a ${face}` };
+      } },
+    { build: rng => {
+        const n = randInt(rng, 3, 8);
+        return { text: `Two heterozygous pea plants (Aa × Aa) are crossed, and ${n} offspring are produced. Each offspring independently has a 1/4 chance of being homozygous recessive (aa).`,
+          p: 0.25, pLatex: "\\tfrac{1}{4}", qLatex: "\\tfrac{3}{4}", n, trialName: "offspring",
+          noneQ: `none of the ${n} offspring is aa`, atLeastQ: `at least one of the ${n} offspring is aa` };
+      } },
+    { build: rng => {
+        const p = pick(rng, [0.1, 0.15, 0.2, 0.25, 0.3]);
+        const n = randInt(rng, 3, 10);
+        return { text: `Each seed of a rare orchid germinates independently with probability ${p}. A botanist plants ${n} seeds.`,
+          p, pLatex: num(p), qLatex: num(1 - p), n, trialName: "seed",
+          noneQ: `none of the ${n} seeds germinate`, atLeastQ: `at least one of the ${n} seeds germinates` };
+      } },
+    { build: rng => {
+        const pct = randInt(rng, 2, 10);
+        const n = randInt(rng, 5, 20);
+        const p = pct / 100;
+        return { text: `In a wetland, ${pct}% of mosquitoes carry West Nile virus. A researcher tests ${n} randomly caught mosquitoes (assume each is infected independently).`,
+          p, pLatex: num(p), qLatex: num(1 - p), n, trialName: "mosquito",
+          noneQ: `none of the ${n} mosquitoes carry the virus`, atLeastQ: `at least one of the ${n} mosquitoes carries the virus` };
+      } },
+    { build: rng => {
+        const p = pick(rng, [0.05, 0.08, 0.1, 0.12, 0.15]);
+        const n = randInt(rng, 5, 14);
+        return { text: `A camera trap photographs a passing cougar on any given night with probability ${p}, independently of other nights. The trap is left out for ${n} nights.`,
+          p, pLatex: num(p), qLatex: num(1 - p), n, trialName: "night",
+          noneQ: `the trap photographs a cougar on none of the ${n} nights`, atLeastQ: `the trap photographs a cougar on at least one of the ${n} nights` };
+      } },
+    ...REPEAT_SPECS.map((sp): RepeatScenario => ({ build: rng => {
+        const p = pick(rng, sp.ps);
+        const n = randInt(rng, sp.n[0], sp.n[1]);
+        const pText = sp.pct ? `${num(p * 100)}%` : sp.frac ? sp.frac[0].replace("\\tfrac{", "").replace("}{", "/").replace("}", "") : num(p);
+        const fill = (t: string) => t.replace(/\{n\}/g, String(n)).replace(/\{p\}/g, pText);
+        return { text: fill(sp.text), p, n, trialName: sp.trial, trials: sp.trials,
+          pLatex: sp.frac ? sp.frac[0] : num(p), qLatex: sp.frac ? sp.frac[1] : num(1 - p),
+          noneQ: fill(sp.none), atLeastQ: fill(sp.atLeast) };
+      } })),
+  ];
+}
+
+function probNone(rng: () => number): { q: string; blocks: AnswerBlock[] } {
+  const sc = pick(rng, repeatScenarios()).build(rng);
+  const qProb = Math.pow(1 - sc.p, sc.n);
+  const noun = sc.trials ?? (sc.trialName === "offspring" ? "offspring" : sc.trialName === "mosquito" ? "mosquitoes" : `${sc.trialName}s`);
+  const q = `${sc.text}\n\nWhat is the probability that ${sc.noneQ}?`;
+  const blocks: AnswerBlock[] = [
+    { kind: "heading", text: "Concept: Probability of “none”" },
+    { kind: "text", text: `"None" means the event fails on **every** ${sc.trialName}. Find the probability that it fails once, then use the multiplication rule for independent events.` },
+    { kind: "formula", label: `Probability the event does not happen on one ${sc.trialName}`,
+      formula: `$\\Pr[\\text{not}] = 1 - ${sc.pLatex}$`, result: `$${sc.qLatex}$` },
+    { kind: "formula", label: `All ${sc.n} independent ${noun} fail (multiplication rule)`,
+      formula: `$\\Pr[\\text{none}] = \\left(${sc.qLatex}\\right)^{${sc.n}}$`, result: `$${f4(qProb)}$` },
+    { kind: "conclusion", title: "Answer", text: `$\\Pr[\\text{none}] = (${sc.qLatex})^{${sc.n}} = ${f4(qProb)}$.` },
+    { kind: "text", text: `**Common mistake:** $1 - ${sc.n} \\times ${sc.pLatex}$ is wrong. Multiplying by $n$ ignores the fact that the event could happen more than once.` },
+  ];
+  return { q, blocks };
+}
+
+function probAtLeastOne(rng: () => number): { q: string; blocks: AnswerBlock[] } {
+  if (rng() < 0.4) {
+    // Cards: without replacement, so the draws are not independent
+    const target = pick(rng, CARD_TARGETS);
+    const h = randInt(rng, 2, 6);
+    const fracs: string[] = [];
+    let none = 1;
+    for (let j = 0; j < h; j++) {
+      fracs.push(`\\tfrac{${52 - target.m - j}}{${52 - j}}`);
+      none *= (52 - target.m - j) / (52 - j);
+    }
+    const ans = 1 - none;
+    const q = `You are dealt ${h} cards from a well-shuffled standard 52-card deck (4 suits of 13 cards: A, 2–10, J, Q, K; hearts and diamonds are red, clubs and spades are black).\n\nWhat is the probability that your hand contains at least one ${target.name}?`;
+    const blocks: AnswerBlock[] = [
+      { kind: "heading", text: "Concept: Probability of “at least one”" },
+      { kind: "text", text: `"At least one" covers many cases (exactly 1, exactly 2, …). It is much easier to use the complement: $\\Pr[\\text{at least one}] = 1 - \\Pr[\\text{none}]$.` },
+      { kind: "text", text: `Cards are dealt **without replacement**, so the draws are not independent: the probability changes after each card. There are $52 - ${target.m} = ${52 - target.m}$ cards that are not ${target.plural}.` },
+      { kind: "formula", label: `No ${target.name} in ${h} cards (multiply conditional probabilities)`,
+        formula: `$\\Pr[\\text{none}] = ${fracs.join(" \\times ")}$`, result: `$${f4(none)}$` },
+      { kind: "formula", label: "Complement",
+        formula: `$\\Pr[\\text{at least one}] = 1 - ${f4(none)}$`, result: `$${f4(ans)}$` },
+      { kind: "conclusion", title: "Answer", text: `$\\Pr[\\text{at least one ${target.name.split(" ")[0]}}] = ${f4(ans)}$.` },
+      { kind: "text", text: `Equivalently, $\\Pr[\\text{none}] = \\binom{${52 - target.m}}{${h}} \\big/ \\binom{52}{${h}}$.` },
+    ];
+    return { q, blocks };
+  }
+  if (rng() < 0.2) {
+    // Biological "urn": drawing without replacement from a small population
+    const u = pick(rng, URN_SPECS);
+    const T = randInt(rng, u.total[0], u.total[1]);
+    const M = randInt(rng, u.special[0], u.special[1]);
+    const d = randInt(rng, u.draw[0], u.draw[1]);
+    const fr: string[] = [];
+    let noneU = 1;
+    for (let j = 0; j < d; j++) { fr.push(`\\tfrac{${T - M - j}}{${T - j}}`); noneU *= (T - M - j) / (T - j); }
+    const ansU = 1 - noneU;
+    const q = `${u.text.replace("{T}", String(T)).replace("{M}", String(M)).replace("{d}", String(d))}\n\nWhat is the probability that at least one ${u.specialName} is among the ${d} ${u.items}?`;
+    const blocks: AnswerBlock[] = [
+      { kind: "heading", text: "Concept: Probability of “at least one”" },
+      { kind: "text", text: `Use the complement: $\\Pr[\\text{at least one}] = 1 - \\Pr[\\text{none}]$.` },
+      { kind: "text", text: `The ${u.items} are chosen **without replacement**, so each pick changes the odds for the next. There are $${T} - ${M} = ${T - M}$ ${u.items} that are not the kind we are looking for.` },
+      { kind: "formula", label: `None in ${d} picks (multiply conditional probabilities)`,
+        formula: `$\\Pr[\\text{none}] = ${fr.join(" \\times ")}$`, result: `$${f4(noneU)}$` },
+      { kind: "formula", label: "Complement", formula: `$\\Pr[\\text{at least one}] = 1 - ${f4(noneU)}$`, result: `$${f4(ansU)}$` },
+      { kind: "conclusion", title: "Answer", text: `$\\Pr[\\text{at least one}] = ${f4(ansU)}$.` },
+    ];
+    return { q, blocks };
+  }
+  const sc = pick(rng, repeatScenarios()).build(rng);
+  const none = Math.pow(1 - sc.p, sc.n);
+  const ans = 1 - none;
+  const noun = sc.trials ?? (sc.trialName === "offspring" ? "offspring" : sc.trialName === "mosquito" ? "mosquitoes" : `${sc.trialName}s`);
+  const q = `${sc.text}\n\nWhat is the probability that ${sc.atLeastQ}?`;
+  const blocks: AnswerBlock[] = [
+    { kind: "heading", text: "Concept: Probability of “at least one”" },
+    { kind: "text", text: `"At least one" covers many cases (exactly 1, exactly 2, …, exactly ${sc.n}). The only outcome it excludes is "none", so use the complement: $\\Pr[\\text{at least one}] = 1 - \\Pr[\\text{none}]$.` },
+    { kind: "formula", label: `Probability of none in ${sc.n} independent ${noun}`,
+      formula: `$\\Pr[\\text{none}] = (1 - ${sc.pLatex})^{${sc.n}} = \\left(${sc.qLatex}\\right)^{${sc.n}}$`, result: `$${f4(none)}$` },
+    { kind: "formula", label: "Complement",
+      formula: `$\\Pr[\\text{at least one}] = 1 - ${f4(none)}$`, result: `$${f4(ans)}$` },
+    { kind: "conclusion", title: "Answer", text: `$\\Pr[\\text{at least one}] = 1 - (${sc.qLatex})^{${sc.n}} = ${f4(ans)}$.` },
+  ];
+  return { q, blocks };
+}
+
+function probConditional(rng: () => number): { q: string; blocks: AnswerBlock[] } {
+  const sc = pick(rng, [
+    { intro: "A herpetologist swabbed every adult frog in a study area for the chytrid fungus and recorded the habitat where each frog lived:",
+      rowVar: "Habitat", rows: ["Pond", "Stream"], colVar: "Chytrid", cols: ["Infected", "Not infected"],
+      A: "is infected", B: "lives in a pond", aShort: "\\text{infected}", bShort: "\\text{pond}", unit: "frog" },
+    { intro: "A parasitologist collected every tick from a field site, recorded its life stage, and tested it for Lyme disease bacteria (*Borrelia*):",
+      rowVar: "Life stage", rows: ["Nymph", "Adult"], colVar: "Borrelia", cols: ["Present", "Absent"],
+      A: "carries Borrelia", B: "is a nymph", aShort: "\\text{Borrelia}", bShort: "\\text{nymph}", unit: "tick" },
+    { intro: "In a population of deer mice living on lava fields, an ecologist recorded each mouse's coat colour and whether it was caught by owls during one season:",
+      rowVar: "Coat", rows: ["Light", "Dark"], colVar: "Owl predation", cols: ["Eaten", "Survived"],
+      A: "is eaten by an owl", B: "has a light coat", aShort: "\\text{eaten}", bShort: "\\text{light}", unit: "mouse" },
+    ...COND_SPECS,
+  ]);
+  // Row 1 = B; column 1 = A. Make the A-rates clearly different between rows.
+  const n1 = randInt(rng, 40, 120);
+  const n2 = randInt(rng, 40, 120);
+  const r1 = randBetween(rng, 0.15, 0.7);
+  let r2 = randBetween(rng, 0.1, 0.65);
+  if (Math.abs(r1 - r2) < 0.15) r2 = r1 > 0.4 ? r1 - 0.2 : r1 + 0.2;
+  const a = Math.max(1, Math.round(n1 * r1));           // B and A
+  const c = Math.max(1, Math.round(n2 * r2));           // not B and A
+  const b = n1 - a, d = n2 - c;
+  const N = n1 + n2, colA = a + c;
+  const pA = colA / N, pAandB = a / N, pAgivenB = a / n1, pBgivenA = a / colA, pB = n1 / N;
+  const table = `| ${sc.rowVar} | ${sc.cols[0]} | ${sc.cols[1]} | Total |\n|---|---|---|---|\n| ${sc.rows[0]} | ${a} | ${b} | ${n1} |\n| ${sc.rows[1]} | ${c} | ${d} | ${n2} |\n| Total | ${colA} | ${b + d} | ${N} |`;
+  const q = `${sc.intro}\n\n${table}\n\nA ${sc.unit} is picked at random from this population.\n\n(a) What is the probability that the ${sc.unit} ${sc.A}?\n\n(b) What is the probability that the ${sc.unit} ${sc.A} and ${sc.B}?\n\n(c) Given that the ${sc.unit} ${sc.B}, what is the probability that it ${sc.A}?\n\n(d) Given that the ${sc.unit} ${sc.A}, what is the probability that it ${sc.B}?\n\n(e) Are the events "${sc.A}" and "${sc.B}" independent?`;
+  const A = sc.aShort, B = sc.bShort;
+  const blocks: AnswerBlock[] = [
+    { kind: "heading", text: "Concept: Conditional probability" },
+    { kind: "text", text: `$\\Pr[A \\mid B]$ is the probability of $A$ **among only those cases where $B$ is true**. From a table, restrict to the row (or column) for $B$, then divide. In general, $\\Pr[A \\mid B] = \\dfrac{\\Pr[A \\text{ and } B]}{\\Pr[B]}$.` },
+    { kind: "formula", label: "(a) Marginal probability: column total / grand total",
+      formula: `$\\Pr[${A}] = ${colA}/${N}$`, result: `$${f4(pA)}$` },
+    { kind: "formula", label: "(b) Joint probability: one cell / grand total",
+      formula: `$\\Pr[${A} \\text{ and } ${B}] = ${a}/${N}$`, result: `$${f4(pAandB)}$` },
+    { kind: "formula", label: `(c) Restrict to the ${sc.rows[0]} row`,
+      formula: `$\\Pr[${A} \\mid ${B}] = ${a}/${n1}$`, result: `$${f4(pAgivenB)}$` },
+    { kind: "text", text: `Check with the formula: $\\Pr[${A} \\text{ and } ${B}] / \\Pr[${B}] = ${f4(pAandB)} / ${f4(pB)} = ${f4(pAgivenB)}$.` },
+    { kind: "formula", label: `(d) Restrict to the ${sc.cols[0]} column`,
+      formula: `$\\Pr[${B} \\mid ${A}] = ${a}/${colA}$`, result: `$${f4(pBgivenA)}$` },
+    { kind: "text", text: `Note that (c) and (d) are different: $\\Pr[A \\mid B] \\neq \\Pr[B \\mid A]$ in general.` },
+    { kind: "text", text: `(e) $A$ and $B$ are independent only if $\\Pr[A \\mid B] = \\Pr[A]$ (equivalently, $\\Pr[A \\text{ and } B] = \\Pr[A]\\Pr[B]$). Here $\\Pr[${A} \\mid ${B}] = ${f4(pAgivenB)}$ but $\\Pr[${A}] = ${f4(pA)}$. Also $\\Pr[${A}]\\Pr[${B}] = ${f4(pA)} \\times ${f4(pB)} = ${f4(pA * pB)} \\neq ${f4(pAandB)}$.` },
+    { kind: "conclusion", title: "Answer", text: `(a) ${f4(pA)} (b) ${f4(pAandB)} (c) ${f4(pAgivenB)} (d) ${f4(pBgivenA)} (e) Not independent: knowing that the ${sc.unit} ${sc.B} changes the probability that the ${sc.unit} ${sc.A}.` },
+  ];
+  return { q, blocks };
+}
+
+// Groups with prior probabilities and a per-group probability of some outcome.
+interface TotalScenario {
+  intro: (groups: string[], priors: number[], cond: number[]) => string;
+  groups: string[];
+  priorSets: number[][];
+  condRange: [number, number];
+  outcome: string;        // e.g. "is infected with avian malaria" (verb phrase)
+  isGroup: string[];      // e.g. "is a song sparrow"
+  outcomeLatex: string;   // e.g. "\\text{infected}"
+  unit: string;
+}
+
+function totalScenarios(): TotalScenario[] {
+  const pct = (x: number) => `${Math.round(x * 100)}%`;
+  return [
+    { groups: ["song sparrows", "house finches", "juncos"],
+      priorSets: [[0.5, 0.3, 0.2], [0.4, 0.35, 0.25], [0.6, 0.25, 0.15], [0.45, 0.45, 0.1]],
+      condRange: [0.05, 0.45], outcome: "is infected with avian malaria", isGroup: ["is a song sparrow", "is a house finch", "is a junco"], outcomeLatex: "\\text{malaria}", unit: "bird",
+      intro: (g, pr, c) => `Birds caught in mist nets at a field station are ${g.map((x, i) => `${pct(pr[i])} ${x}`).join(", ").replace(/, ([^,]*)$/, ", and $1")}. The proportion infected with avian malaria is ${g.map((x, i) => `${c[i]} in ${x}`).join(", ").replace(/, ([^,]*)$/, ", and $1")}.` },
+    { groups: ["females", "males"],
+      priorSets: [[0.6, 0.4], [0.55, 0.45], [0.7, 0.3], [0.35, 0.65]],
+      condRange: [0.08, 0.5], outcome: "carries a gut nematode", isGroup: ["is female", "is male"], outcomeLatex: "\\text{nematode}", unit: "stickleback",
+      intro: (g, pr, c) => `In a lake population of threespine stickleback, ${pct(pr[0])} of fish are females and ${pct(pr[1])} are males. The probability of carrying a gut nematode is ${c[0]} for females and ${c[1]} for males.` },
+    { groups: ["Supplier A", "Supplier B", "Supplier C"],
+      priorSets: [[0.5, 0.3, 0.2], [0.2, 0.5, 0.3], [0.4, 0.4, 0.2], [0.25, 0.25, 0.5]],
+      condRange: [0.55, 0.95], outcome: "germinates", isGroup: ["came from Supplier A", "came from Supplier B", "came from Supplier C"], outcomeLatex: "\\text{germinates}", unit: "seed",
+      intro: (g, pr, c) => `A restoration project buys Douglas-fir seed from three suppliers: ${g.map((x, i) => `${pct(pr[i])} from ${x}`).join(", ").replace(/, ([^,]*)$/, ", and $1")}. The germination rates are ${g.map((x, i) => `${c[i]} for ${x}`).join(", ").replace(/, ([^,]*)$/, ", and $1")}.` },
+    { groups: ["juveniles", "adults"],
+      priorSets: [[0.3, 0.7], [0.4, 0.6], [0.25, 0.75], [0.5, 0.5]],
+      condRange: [0.1, 0.6], outcome: "tests positive for sea star wasting disease", isGroup: ["is a juvenile", "is an adult"], outcomeLatex: "\\text{SSWD}", unit: "sea star",
+      intro: (g, pr, c) => `In a tide-pool survey of ochre sea stars, ${pct(pr[0])} are juveniles and ${pct(pr[1])} are adults. The probability of testing positive for sea star wasting disease is ${c[0]} for juveniles and ${c[1]} for adults.` },
+    ...TOTAL_SPECS.map((t): TotalScenario => ({
+      groups: t.groups, priorSets: t.priorSets, condRange: t.condRange, outcome: t.outcome,
+      outcomeLatex: t.outcomeLatex, unit: t.unit, isGroup: t.isGroup,
+      intro: (g, pr, c) => `${t.setting} ${g.map((x, i) => `${pct(pr[i])} ${t.prep ? t.prep + " " : ""}${x}`).join(", ").replace(/, ([^,]*)$/, g.length > 2 ? ", and $1" : " and $1")}. ${t.condIntro} ${g.map((x, i) => `${c[i]} for ${x}`).join(", ").replace(/, ([^,]*)$/, g.length > 2 ? ", and $1" : " and $1")}.`,
+    })),
+  ];
+}
+
+function buildTotal(rng: () => number) {
+  const sc = pick(rng, totalScenarios());
+  const priors = pick(rng, sc.priorSets);
+  const cond = sc.groups.map(() => round(randBetween(rng, sc.condRange[0], sc.condRange[1]), 2));
+  const terms = priors.map((p, i) => p * cond[i]);
+  const total = terms.reduce((s, x) => s + x, 0);
+  return { sc, priors, cond, terms, total };
+}
+
+function totalBlocks(t: ReturnType<typeof buildTotal>, label: string): AnswerBlock[] {
+  const { sc, priors, cond, terms, total } = t;
+  const O = sc.outcomeLatex;
+  const rows = sc.groups.map((g, i) => `| ${g} | ${num(priors[i])} | ${num(cond[i])} | ${f4(terms[i])} |`).join("\n");
+  return [
+    { kind: "text", text: `| Group | $\\Pr[\\text{group}]$ | $\\Pr[${O} \\mid \\text{group}]$ | Product |\n|---|---|---|---|\n${rows}` },
+    { kind: "formula", label,
+      formula: `$\\Pr[${O}] = ${sc.groups.map((_, i) => `(${num(priors[i])})(${num(cond[i])})`).join(" + ")}$`,
+      result: `$${f4(total)}$` },
+  ];
+}
+
+function probTotal(rng: () => number): { q: string; blocks: AnswerBlock[] } {
+  const t = buildTotal(rng);
+  const q = `${t.sc.intro(t.sc.groups, t.priors, t.cond)}\n\nWhat is the probability that a randomly chosen ${t.sc.unit} ${t.sc.outcome}?`;
+  const blocks: AnswerBlock[] = [
+    { kind: "heading", text: "Concept: Law of total probability" },
+    { kind: "text", text: `The groups do not overlap and together cover every ${t.sc.unit}, so each ${t.sc.unit} belongs to exactly one group. Weight each group's probability by how common that group is, then add:` },
+    { kind: "text", text: `$\\Pr[B] = \\sum_{\\text{all groups } A_i} \\Pr[A_i]\\,\\Pr[B \\mid A_i]$` },
+    ...totalBlocks(t, "Law of total probability"),
+    { kind: "conclusion", title: "Answer", text: `$\\Pr[${t.sc.outcomeLatex}] = ${f4(t.total)}$. The answer is a weighted average of the group probabilities, so it must lie between the smallest (${num(Math.min(...t.cond))}) and the largest (${num(Math.max(...t.cond))}).` },
+  ];
+  return { q, blocks };
+}
+
+function probBayes(rng: () => number): { q: string; blocks: AnswerBlock[] } {
+  const variant = rng();
+  if (variant < 0.5) {
+    // Diagnostic test
+    const sc = pick(rng, DIAGNOSTIC_SPECS);
+    const prev = pick(rng, [0.005, 0.01, 0.02, 0.03, 0.05, 0.08, 0.1]);
+    const sens = pick(rng, [0.8, 0.85, 0.9, 0.95, 0.98, 0.99]);
+    const fpr = pick(rng, [0.02, 0.03, 0.05, 0.08, 0.1, 0.15]);
+    const tp = prev * sens, fp = (1 - prev) * fpr, pos = tp + fp, post = tp / pos;
+    const q = `Of all ${sc.host} in a region, ${num(prev * 100)}% have ${sc.disease}. ${sc.test[0].toUpperCase() + sc.test.slice(1)} gives a positive result for ${num(sens * 100)}% of individuals that have the disease, and also (falsely) for ${num(fpr * 100)}% of individuals that do not.\n\nAn individual chosen at random tests positive. What is the probability that this individual actually has ${sc.disease}?`;
+    const blocks: AnswerBlock[] = [
+      { kind: "heading", text: "Concept: Bayes' theorem" },
+      { kind: "text", text: `We are told $\\Pr[+ \\mid D]$ but asked for the reverse, $\\Pr[D \\mid +]$. Bayes' theorem reverses a conditional probability:` },
+      { kind: "text", text: `$\\Pr[D \\mid +] = \\dfrac{\\Pr[+ \\mid D]\\,\\Pr[D]}{\\Pr[+]}$` },
+      { kind: "list", items: [
+        `$\\Pr[D] = ${num(prev)}$, so $\\Pr[\\text{no } D] = ${num(1 - prev)}$`,
+        `$\\Pr[+ \\mid D] = ${num(sens)}$`,
+        `$\\Pr[+ \\mid \\text{no } D] = ${num(fpr)}$`,
+      ] },
+      { kind: "formula", label: "Step 1: total probability of a positive test",
+        formula: `$\\Pr[+] = \\Pr[+ \\mid D]\\Pr[D] + \\Pr[+ \\mid \\text{no } D]\\Pr[\\text{no } D] = (${num(sens)})(${num(prev)}) + (${num(fpr)})(${num(1 - prev)})$`,
+        result: `$${f4(tp)} + ${f4(fp)} = ${f4(pos)}$` },
+      { kind: "formula", label: "Step 2: Bayes' theorem",
+        formula: `$\\Pr[D \\mid +] = \\dfrac{${f4(tp)}}{${f4(pos)}}$`, result: `$${f4(post)}$` },
+      { kind: "conclusion", title: "Answer", text: `$\\Pr[D \\mid +] = ${f4(post)}$. ${post < 0.5
+          ? `Even though the test detects ${num(sens * 100)}% of true cases, most positives here are false positives because the disease is rare.`
+          : `This is much lower than the test's ${num(sens * 100)}% detection rate, because some positives come from the many healthy individuals.`}` },
+      { kind: "text", text: `**Common mistake:** $\\Pr[D \\mid +]$ is not the same as $\\Pr[+ \\mid D] = ${num(sens)}$.` },
+    ];
+    return { q, blocks };
+  }
+  // Reverse a total-probability scenario: given the outcome, which group?
+  const t = buildTotal(rng);
+  const gi = randInt(rng, 0, t.sc.groups.length - 1);
+  const g = t.sc.groups[gi];
+  const post = t.terms[gi] / t.total;
+  const O = t.sc.outcomeLatex;
+  const G = `\\text{${g}}`;
+  const q = `${t.sc.intro(t.sc.groups, t.priors, t.cond)}\n\nA randomly chosen ${t.sc.unit} ${t.sc.outcome}. What is the probability that it ${t.sc.isGroup[gi]}?`;
+  const blocks: AnswerBlock[] = [
+    { kind: "heading", text: "Concept: Bayes' theorem" },
+    { kind: "text", text: `We know $\\Pr[${O} \\mid ${G}]$ but want the reverse, $\\Pr[${G} \\mid ${O}]$:` },
+    { kind: "text", text: `$\\Pr[${G} \\mid ${O}] = \\dfrac{\\Pr[${O} \\mid ${G}]\\,\\Pr[${G}]}{\\Pr[${O}]}$` },
+    { kind: "heading", text: "Step 1: denominator by the law of total probability" },
+    ...totalBlocks(t, `Total probability that a ${t.sc.unit} ${t.sc.outcome}`),
+    { kind: "formula", label: "Step 2: Bayes' theorem",
+      formula: `$\\Pr[${G} \\mid ${O}] = \\dfrac{(${num(t.cond[gi])})(${num(t.priors[gi])})}{${f4(t.total)}} = \\dfrac{${f4(t.terms[gi])}}{${f4(t.total)}}$`,
+      result: `$${f4(post)}$` },
+    { kind: "conclusion", title: "Answer", text: `$\\Pr[${G} \\mid ${O}] = ${f4(post)}$, compared with $\\Pr[${G}] = ${num(t.priors[gi])}$ before we knew that the ${t.sc.unit} ${t.sc.outcome}.` },
+  ];
+  return { q, blocks };
+}
+
+export function generateProbability(rng: () => number, kind?: ProbabilityKind): GeneratedQuestion {
+  const k: ProbabilityKind = kind ?? pick(rng, ["none", "at-least-one", "conditional", "total-probability", "bayes"] as ProbabilityKind[]);
+  const gen = { "none": probNone, "at-least-one": probAtLeastOne, "conditional": probConditional,
+    "total-probability": probTotal, "bayes": probBayes }[k];
+  const { q, blocks } = gen(rng);
+  return {
+    id: `probability-${k}-${Date.now()}`,
+    testType: "probability",
+    category: "calculable",
+    chapter: 5,
+    questionText: q,
+    answerBlocks: blocks,
+  };
+}
+
+// ─── IDENTIFY-MODE QUESTION BUILDERS ─────────────────────────────────────────
+// Build varied "which test should be used?" questions from the scenario banks.
+// Each adds the cue that points to the correct test (normality, sample size, etc.).
+const IDENTIFY_ASK = "Which statistical method is most appropriate?";
+
+function fillN(t: string, n: number): string { return t.replace(/\{n\}/g, String(n)); }
+function endSentence(t: string): string { return t.trim().replace(/:$/, ".").replace(/([^.?!])$/, "$1."); }
+function listGroups(g: string[]): string { return g.length <= 2 ? g.join(" and ") : `${g.slice(0, -1).join(", ")}, and ${g[g.length - 1]}`; }
+
+const IDENTIFY_BUILDERS: Partial<Record<TestType, (rng: () => number) => string>> = {
+  "ci-mean": rng => {
+    const sc = pick(rng, CI_MEAN_SCENARIOS);
+    return `${endSentence(fillN(sc.context, randInt(rng, 8, 30)))} The data look roughly normal. The researcher wants a range of plausible values for the true ${sc.variable} in the population. ${IDENTIFY_ASK}`;
+  },
+  "binomial": rng => {
+    const sc = pick(rng, BINOMIAL_SCENARIOS);
+    const n = randInt(rng, 5, 9);
+    return `${sc.context.replace("{n}", String(n)).replace("{k}", String(randInt(rng, 0, n)))} The researcher wants to test whether the true proportion of ${sc.trait} equals ${sc.p0}. ${IDENTIFY_ASK}`;
+  },
+  "chi-square-gof": rng => {
+    const sc = pick(rng, CHI_GOF_SCENARIOS);
+    const N = randInt(rng, 100, 300);
+    const tot = sc.ratios.reduce((a, b) => a + b, 0);
+    const obs = sc.ratios.map(r => Math.max(1, Math.round((N * r / tot) * (0.8 + rng() * 0.4))));
+    const ctx = sc.context.replace("{N}", String(obs.reduce((a, b) => a + b, 0)))
+      .replace(/\{o(\d+)\}/g, (_, i) => String(obs[Number(i) - 1]))
+      .replace(/ Use α = 0\.05\.$/, "");
+    return `${ctx}\n\nAll expected counts are at least 5. ${IDENTIFY_ASK}`;
+  },
+  "poisson-gof": rng => {
+    const sc = pick(rng, POISSON_SCENARIOS);
+    return `A researcher counted the number of ${sc.context} in ${randInt(rng, 60, 200)} randomly chosen sampling units (each a ${sc.per}). They want to know whether the ${sc.thing} occur randomly and independently of each other, or whether they are clumped or evenly spaced. ${IDENTIFY_ASK}`;
+  },
+  "chi-square-contingency": rng => {
+    const sc = pick(rng, CONTINGENCY_SCENARIOS);
+    return `${sc.context} A total of ${randInt(rng, 80, 400)} cases were classified by ${sc.rowVar.toLowerCase()} (${sc.rows.join(", ")}) and ${sc.colVar.toLowerCase()} (${sc.cols.join(", ")}). All expected counts are greater than 5. The researcher wants to test whether the two variables are associated. ${IDENTIFY_ASK}`;
+  },
+  "fishers-exact": rng => {
+    const sc = pick(rng, FISHER_SCENARIOS);
+    return `${sc.context} Only ${randInt(rng, 10, 24)} cases were available, classified by ${sc.rowVar.toLowerCase()} (${sc.rows.join(", ")}) and ${sc.colVar.toLowerCase()} (${sc.cols.join(", ")}), forming a 2×2 table. Several expected counts are below 5. ${IDENTIFY_ASK}`;
+  },
+  "one-sample-t": rng => {
+    const sc = pick(rng, ONE_SAMPLE_SCENARIOS);
+    return `${endSentence(fillN(sc.context, randInt(rng, 8, 30)))} The measurements look roughly normal. The researcher wants to test whether the ${sc.variable} differs from the reference value of ${sc.mu0} ${sc.unit}. ${IDENTIFY_ASK}`;
+  },
+  "two-sample-t": rng => {
+    const sc = pick(rng, TWO_SAMPLE_SCENARIOS);
+    return `${sc.context} Different individuals were measured in each group (${sc.group1}: n = ${randInt(rng, 8, 25)}; ${sc.group2}: n = ${randInt(rng, 8, 25)}). Both groups look roughly normal with similar standard deviations. The researcher wants to compare the ${sc.variable} between the groups. ${IDENTIFY_ASK}`;
+  },
+  "welch-t": rng => {
+    const sc = pick(rng, TWO_SAMPLE_SCENARIOS);
+    return `${sc.context} Different individuals were measured in each group. Both groups look roughly normal, but the standard deviation in the ${sc.group1} group is about three times that of the ${sc.group2} group, and the sample sizes are unequal. The researcher wants to compare the ${sc.variable}. ${IDENTIFY_ASK}`;
+  },
+  "paired-t": rng => {
+    const sc = pick(rng, PAIRED_SCENARIOS);
+    return `${endSentence(fillN(sc.context, randInt(rng, 8, 25)))} Each individual was measured under both conditions (${sc.before} and ${sc.after}), and the differences look roughly normal. The researcher wants to know whether the mean ${sc.variable} changed. ${IDENTIFY_ASK}`;
+  },
+  "mann-whitney": rng => {
+    const sc = pick(rng, TWO_SAMPLE_SCENARIOS);
+    return `${sc.context} Different individuals were measured in each group (n = ${randInt(rng, 8, 20)} per group). Both groups are strongly skewed with outliers, and a log transformation does not fix this. The researcher wants to test whether ${sc.variable.replace(/^mean /, "")} differs between ${sc.group1} and ${sc.group2}. ${IDENTIFY_ASK}`;
+  },
+  "anova": rng => {
+    const sc = pick(rng, ANOVA_SCENARIOS);
+    return `${sc.context} Groups: ${listGroups(sc.groups)} (n = ${randInt(rng, 5, 12)} per group). The data within each group look roughly normal with similar spread. The researcher wants to test whether mean ${sc.variable} differs among the groups. ${IDENTIFY_ASK}`;
+  },
+  "kruskal-wallis": rng => {
+    const sc = pick(rng, ANOVA_SCENARIOS);
+    return `${sc.context} Groups: ${listGroups(sc.groups)} (n = ${randInt(rng, 5, 12)} per group). The data are strongly skewed with several outliers, and transformations do not help. The researcher wants to test whether ${sc.variable} differs among the groups. ${IDENTIFY_ASK}`;
+  },
+  "correlation": rng => {
+    const sc = pick(rng, CORRELATION_SCENARIOS);
+    return `${endSentence(fillN(sc.context, randInt(rng, 10, 40)))} A scatter plot shows a roughly linear pattern, and both variables look roughly normal. Neither variable is treated as the explanatory variable; the researcher wants to measure the strength of the linear association and test whether it differs from zero. ${IDENTIFY_ASK}`;
+  },
+  "spearman": rng => {
+    const sc = pick(rng, CORRELATION_SCENARIOS);
+    return `${endSentence(fillN(sc.context, randInt(rng, 8, 25)))} A scatter plot shows a few extreme outliers, and neither variable is normally distributed even after transformation. The researcher wants to test whether the two variables are associated. ${IDENTIFY_ASK}`;
+  },
+  "regression": rng => {
+    const sc = pick(rng, REGRESSION_SCENARIOS);
+    return `${endSentence(fillN(sc.context, randInt(rng, 10, 40)))} The relationship looks linear and the residuals look normal with constant spread. The researcher wants to predict ${sc.ySym} from ${sc.xSym} and test whether the slope differs from zero. ${IDENTIFY_ASK}`;
+  },
+  "ci-slope": rng => {
+    const sc = pick(rng, REGRESSION_SCENARIOS);
+    return `${endSentence(fillN(sc.context, randInt(rng, 10, 40)))} A linear model fits well. The researcher wants a range of plausible values for how much ${sc.ySym} changes per unit increase in ${sc.xSym}. ${IDENTIFY_ASK}`;
+  },
+  "ancova": rng => {
+    const [groups, resp, cov] = pick(rng, ANCOVA_SCENARIOS);
+    return `A researcher compared ${resp} among ${groups}. Because ${resp} also depends on ${cov} (a continuous variable that differs among individuals), they want to compare the groups while statistically controlling for ${cov}. ${IDENTIFY_ASK}`;
+  },
+  "multifactor-anova": rng => {
+    const sc = pick(rng, ANOVA_SCENARIOS);
+    const second = pick(rng, [["in two different years", "year"], ["at two sites", "site"], ["in two seasons", "season"], ["in two separate labs", "lab"]]);
+    return `${sc.context.replace(/\.$/, "")}, and repeated the whole design ${second[0]}. The groups were ${listGroups(sc.groups)}. The data look roughly normal with similar spread in every combination. The researcher wants to test the effect of the treatment groups, the effect of ${second[1]}, and their interaction on ${sc.variable}. ${IDENTIFY_ASK}`;
+  },
+};
+
 // ─── IDENTIFY-ONLY GENERATORS ─────────────────────────────────────────────────
 
 export function generateIdentifyOnly(testType: TestType, rng: () => number): GeneratedQuestion {
@@ -1620,10 +2158,10 @@ export function generateIdentifyOnly(testType: TestType, rng: () => number): Gen
     "binomial": {
       chapter: 7, calculable: true,
       testName: "Binomial Test",
-      question: "A geneticist crosses two heterozygous parents and observes 47 offspring with the dominant phenotype out of 60 total. She wants to test whether the true proportion matches the Mendelian expectation of 0.75. Which test is most appropriate?",
-      whenToUse: "When testing whether a sample proportion matches a hypothesised proportion p₀. Data must be binary (success/failure) with independent observations and a fixed n.",
+      question: "A geneticist crosses two heterozygous parents and observes 5 offspring with the dominant phenotype out of 8 total. She wants to test whether the true proportion matches the Mendelian expectation of 0.75. Which test is most appropriate?",
+      whenToUse: "When testing whether a sample proportion matches a hypothesised proportion p₀. Data must be binary (success/failure) with independent observations and a fixed n. In BIOL 300 the binomial test is used for small samples (n ≤ 9); for n > 9, use the χ² goodness-of-fit test instead, because adding up many individual probabilities by hand is impractical.",
       assumptions: ["Binary outcomes (success / failure)", "Independent observations", "Fixed sample size n"],
-      variables: ["$X$ (number of successes)", "$n$ (number of trials)", "$p_0$ (hypothesised proportion)"],
+      variables: ["$X$ (number of successes)", "$n$ (number of trials, n ≤ 9)", "$p_0$ (hypothesised proportion)", "$P = 2 \\times$ (sum of $\\Pr[X = i]$ over the tail containing the observed $X$)"],
     },
     "chi-square-gof": {
       chapter: 8, calculable: true,
@@ -1764,6 +2302,9 @@ export function generateIdentifyOnly(testType: TestType, rng: () => number): Gen
   };
 
   const entry = info[testType];
+  // Most of the time, use a varied question built from the scenario banks.
+  const builder = IDENTIFY_BUILDERS[testType];
+  if (entry && builder && rng() < 0.85) entry.question = builder(rng);
   if (!entry) {
     return {
       id: `identify-${testType}-${Date.now()}`,
@@ -1803,6 +2344,7 @@ export function generateIdentifyOnly(testType: TestType, rng: () => number): Gen
 // Calculable test types by chapter
 const CALCULABLE_BY_CHAPTER: Array<{ type: TestType; chapter: number }> = [
   { type: "ci-mean",                chapter: 4  },
+  { type: "probability",            chapter: 5  },
   { type: "binomial",               chapter: 7  },
   { type: "chi-square-gof",         chapter: 8  },
   { type: "poisson-gof",            chapter: 8  },
@@ -1864,6 +2406,7 @@ export function generateQuestion(filter: QuestionFilter, seed?: number): Generat
 
   // Dispatch to the right generator
   switch (chosen) {
+    case "probability":            return generateProbability(rng);
     case "binomial":               return generateBinomial(rng);
     case "chi-square-gof":         return generateChiSquareGOF(rng);
     case "poisson-gof":            return generatePoissonGOF(rng);

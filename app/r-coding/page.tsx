@@ -28,7 +28,7 @@ function Code({ children }: { children: string }) {
     <pre style={{
       margin: "10px 0",
       padding: "12px 16px",
-      borderRadius: 8,
+      borderRadius: 2,
       background: "rgba(var(--text-rgb),0.05)",
       border: "1px solid rgba(var(--text-rgb),0.08)",
       fontFamily: "ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, monospace",
@@ -48,7 +48,7 @@ function ROutput({ children }: { children: string }) {
     <pre style={{
       margin: "10px 0",
       padding: "12px 16px",
-      borderRadius: 8,
+      borderRadius: 2,
       background: "rgba(var(--gold-rgb),0.04)",
       border: "1px solid rgba(var(--gold-rgb),0.15)",
       fontFamily: "ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, monospace",
@@ -85,7 +85,7 @@ function QuestionCard({ q, index }: { q: RQuestion; index: number }) {
   const badge = ERROR_LABELS[q.errorType];
 
   return (
-    <div style={{ borderRadius: 14, border: "1px solid rgba(var(--text-rgb),0.08)", background: "var(--surface)", overflow: "hidden", marginBottom: 20 }}>
+    <div style={{ borderRadius: 2, border: "1px solid rgba(var(--text-rgb),0.12)", borderTop: "2px solid var(--text)", background: "var(--surface)", overflow: "hidden", marginBottom: 20 }}>
       {/* Header */}
       <div style={{ padding: "18px 22px 14px", borderBottom: "1px solid rgba(var(--text-rgb),0.06)" }}>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginBottom: 6 }}>
@@ -104,7 +104,7 @@ function QuestionCard({ q, index }: { q: RQuestion; index: number }) {
       <div style={{ padding: "16px 22px" }}>
         {q.body}
 
-        <div style={{ marginTop: 18, padding: "12px 16px", borderRadius: 10, border: "1px solid rgba(var(--text-rgb),0.09)", background: "rgba(var(--text-rgb),0.02)" }}>
+        <div style={{ marginTop: 18, padding: "12px 16px", borderRadius: 2, border: "1px solid rgba(var(--text-rgb),0.09)", background: "rgba(var(--text-rgb),0.02)" }}>
           <p style={{ fontSize: 12, fontWeight: 700, color: "rgba(var(--text-rgb),0.45)", margin: "0 0 4px", textTransform: "uppercase", letterSpacing: "0.08em" }}>Task</p>
           <p style={{ fontSize: 13, color: "rgba(var(--text-rgb),0.65)", margin: 0, lineHeight: 1.6 }}>
             Please identify and explain any mistakes in the analysis or conclusions. If there are none, write <strong>"No mistakes"</strong>.
@@ -115,7 +115,7 @@ function QuestionCard({ q, index }: { q: RQuestion; index: number }) {
         {!revealed && (
           <button
             onClick={() => setRevealed(true)}
-            style={{ marginTop: 16, padding: "8px 20px", borderRadius: 8, border: "none", background: GOLD, color: "#fff", fontSize: 13, fontWeight: 700, cursor: "pointer" }}
+            style={{ marginTop: 16, padding: "8px 20px", borderRadius: 2, border: "none", background: GOLD, color: "#fff", fontSize: 13, fontWeight: 700, cursor: "pointer" }}
           >
             Show answer
           </button>
@@ -236,7 +236,7 @@ diff`}</Code>
         <img
           src="/histogram-paired-diff.png"
           alt="Histogram of paired differences showing right-skewed distribution"
-          style={{ display: "block", maxWidth: "100%", borderRadius: 8, margin: "12px 0", border: "1px solid rgba(var(--text-rgb),0.08)" }}
+          style={{ display: "block", maxWidth: "100%", borderRadius: 2, margin: "12px 0", border: "1px solid rgba(var(--text-rgb),0.08)" }}
         />
         <Prose>The researcher then runs:</Prose>
         <Code>{`t.test(before, after, paired = TRUE)`}</Code>
@@ -820,7 +820,7 @@ export default function RCodingPage() {
                 onClick={() => setCurrentIdx(i => i - 1)}
                 disabled={currentIdx === 0}
                 style={{
-                  padding: "6px 14px", borderRadius: 7, fontSize: 13, fontWeight: 600,
+                  padding: "6px 14px", borderRadius: 2, fontSize: 13, fontWeight: 600,
                   border: "1px solid rgba(var(--text-rgb),0.15)",
                   background: "transparent",
                   color: currentIdx === 0 ? "rgba(var(--text-rgb),0.2)" : "rgba(var(--text-rgb),0.6)",
@@ -831,7 +831,7 @@ export default function RCodingPage() {
                 onClick={() => setCurrentIdx(i => i + 1)}
                 disabled={currentIdx === QUESTIONS.length - 1}
                 style={{
-                  padding: "6px 14px", borderRadius: 7, fontSize: 13, fontWeight: 600,
+                  padding: "6px 14px", borderRadius: 2, fontSize: 13, fontWeight: 600,
                   border: "1px solid rgba(var(--text-rgb),0.15)",
                   background: "transparent",
                   color: currentIdx === QUESTIONS.length - 1 ? "rgba(var(--text-rgb),0.2)" : "rgba(var(--text-rgb),0.6)",

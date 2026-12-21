@@ -323,7 +323,7 @@ function QuestionCard({
     "rgba(var(--text-rgb),0.1)";
 
   return (
-    <div style={{ borderRadius: 14, border: `1.5px solid ${borderColor}`, background: "var(--surface)", overflow: "hidden", transition: "border-color 0.3s" }}>
+    <div style={{ borderRadius: 2, border: `1px solid ${borderColor}`, borderTop: "2px solid var(--text)", background: "var(--surface)", overflow: "hidden", transition: "border-color 0.3s" }}>
 
       {/* Header */}
       <div style={{ padding: "18px 22px 14px", borderBottom: "1px solid rgba(var(--text-rgb),0.06)" }}>
@@ -364,8 +364,8 @@ function QuestionCard({
                 resize: "vertical",
                 fontFamily: "ui-monospace,'Cascadia Code','Source Code Pro',Menlo,monospace",
                 fontSize: 13, lineHeight: 1.6, padding: "10px 14px",
-                borderRadius: 8,
-                border: `1.5px solid rgba(var(--text-rgb),0.12)`,
+                borderRadius: 2,
+                border: `1px solid rgba(var(--text-rgb),0.12)`,
                 background: "rgba(var(--text-rgb),0.04)",
                 color: "var(--text)", outline: "none",
               }}
@@ -374,7 +374,7 @@ function QuestionCard({
         })}
 
         {/* Task box */}
-        <div style={{ padding: "10px 14px", borderRadius: 8, border: "1px solid rgba(var(--text-rgb),0.09)", background: "rgba(var(--text-rgb),0.02)" }}>
+        <div style={{ padding: "10px 14px", borderRadius: 2, border: "1px solid rgba(var(--text-rgb),0.09)", background: "rgba(var(--text-rgb),0.02)" }}>
           <p style={{ fontSize: 11, fontWeight: 700, color: "rgba(var(--text-rgb),0.4)", margin: "0 0 3px", textTransform: "uppercase", letterSpacing: "0.08em" }}>Task</p>
           <p style={{ fontSize: 13, color: "rgba(var(--text-rgb),0.6)", margin: 0, lineHeight: 1.6 }}>
             Identify and fix any mistakes in the code so it runs correctly.
@@ -387,7 +387,7 @@ function QuestionCard({
             onClick={runAndCheck}
             disabled={!ready || checkState === "running"}
             style={{
-              padding: "8px 22px", borderRadius: 8, border: "none",
+              padding: "8px 22px", borderRadius: 2, border: "none",
               background: GOLD, color: "#fff", fontSize: 13, fontWeight: 700,
               cursor: ready && checkState !== "running" ? "pointer" : "default",
               opacity: ready && checkState !== "running" ? 1 : 0.45,
@@ -400,7 +400,7 @@ function QuestionCard({
 
         {/* Output */}
         {output.length > 0 && (
-          <div style={{ padding: "10px 14px", borderRadius: 8, background: "rgba(var(--text-rgb),0.03)", border: "1px solid rgba(var(--text-rgb),0.07)", fontFamily: "ui-monospace,monospace", fontSize: 12.5, lineHeight: 1.7 }}>
+          <div style={{ padding: "10px 14px", borderRadius: 2, background: "rgba(var(--text-rgb),0.03)", border: "1px solid rgba(var(--text-rgb),0.07)", fontFamily: "ui-monospace,monospace", fontSize: 12.5, lineHeight: 1.7 }}>
             {output.map((line, i) =>
               line.type === "plot" ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -420,7 +420,7 @@ function QuestionCard({
         <div style={{ borderTop: "1px solid rgba(var(--text-rgb),0.07)", padding: "16px 22px" }}>
           <div style={{
             display: "flex", alignItems: "center", gap: 10, padding: "10px 16px",
-            borderRadius: 8, marginBottom: 16,
+            borderRadius: 2, marginBottom: 16,
             background: checkState === "correct" ? "rgba(34,197,94,0.08)" : "rgba(239,68,68,0.08)",
             border: `1px solid ${checkState === "correct" ? "rgba(34,197,94,0.3)" : "rgba(239,68,68,0.3)"}`,
           }}>
@@ -433,7 +433,7 @@ function QuestionCard({
           <p style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "rgba(var(--text-rgb),0.35)", margin: "0 0 10px" }}>Answer</p>
           {Object.entries(q.answerCodes).map(([id, ansCode]) => (
             <pre key={id} style={{
-              margin: "0 0 10px", padding: "10px 14px", borderRadius: 8,
+              margin: "0 0 10px", padding: "10px 14px", borderRadius: 2,
               background: "rgba(34,197,94,0.06)", border: "1px solid rgba(34,197,94,0.2)",
               fontFamily: "ui-monospace,monospace", fontSize: 13, lineHeight: 1.6, color: "var(--text)",
               overflowX: "auto",
@@ -600,11 +600,11 @@ export default function RFixPage() {
             </div>
             <div style={{ display: "flex", gap: 8 }}>
               <button onClick={() => setCurrentIdx(i => i - 1)} disabled={currentIdx === 0}
-                style={{ padding: "6px 14px", borderRadius: 7, fontSize: 13, fontWeight: 600, border: "1px solid rgba(var(--text-rgb),0.15)", background: "transparent", color: currentIdx === 0 ? "rgba(var(--text-rgb),0.2)" : "rgba(var(--text-rgb),0.6)", cursor: currentIdx === 0 ? "default" : "pointer" }}>
+                style={{ padding: "6px 14px", borderRadius: 2, fontSize: 13, fontWeight: 600, border: "1px solid rgba(var(--text-rgb),0.15)", background: "transparent", color: currentIdx === 0 ? "rgba(var(--text-rgb),0.2)" : "rgba(var(--text-rgb),0.6)", cursor: currentIdx === 0 ? "default" : "pointer" }}>
                 ← Prev
               </button>
               <button onClick={() => setCurrentIdx(i => i + 1)} disabled={currentIdx === QUESTIONS.length - 1}
-                style={{ padding: "6px 14px", borderRadius: 7, fontSize: 13, fontWeight: 600, border: "1px solid rgba(var(--text-rgb),0.15)", background: "transparent", color: currentIdx === QUESTIONS.length - 1 ? "rgba(var(--text-rgb),0.2)" : "rgba(var(--text-rgb),0.6)", cursor: currentIdx === QUESTIONS.length - 1 ? "default" : "pointer" }}>
+                style={{ padding: "6px 14px", borderRadius: 2, fontSize: 13, fontWeight: 600, border: "1px solid rgba(var(--text-rgb),0.15)", background: "transparent", color: currentIdx === QUESTIONS.length - 1 ? "rgba(var(--text-rgb),0.2)" : "rgba(var(--text-rgb),0.6)", cursor: currentIdx === QUESTIONS.length - 1 ? "default" : "pointer" }}>
                 Next →
               </button>
             </div>

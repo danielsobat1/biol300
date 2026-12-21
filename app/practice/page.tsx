@@ -22,10 +22,14 @@ const IDENTIFY_ONLY_TYPES: TestType[] = [
 ];
 
 const CALCULABLE_TYPES: TestType[] = [
-  "ci-mean", "binomial", "chi-square-gof", "poisson-gof",
+  "ci-mean", "probability", "binomial", "chi-square-gof", "poisson-gof",
   "chi-square-contingency", "one-sample-t", "two-sample-t",
   "paired-t", "anova", "correlation", "regression",
 ];
+
+// Practice types that are not statistical tests, so they never appear in
+// "which test should be used?" (identify-only) mode.
+const NON_TEST_TYPES: TestType[] = ["probability"];
 
 const CHAPTER_OPTIONS = [
   { value: 4,  label: "Ch. 4 — Estimating with uncertainty" },
@@ -78,7 +82,7 @@ function TableFromText({ text }: { text: string }) {
     .map(l => l.split("|").filter((_, i, a) => i > 0 && i < a.length - 1).map(c => c.trim()))
     .filter(cells => !cells.every(c => /^[-: ]+$/.test(c)));
   return (
-    <div style={{ overflowX: "auto", margin: "12px 0", borderRadius: 8, border: "1px solid rgba(var(--gold-rgb),0.2)" }}>
+    <div style={{ overflowX: "auto", margin: "12px 0", borderRadius: 2, border: "1px solid rgba(var(--gold-rgb),0.2)" }}>
       <table style={{ minWidth: "100%", borderCollapse: "collapse", fontSize: 12 }}>
         {rows.map((cells, ri) => (
           <tr key={ri} style={{ borderBottom: `1px solid ${ri === 0 ? "rgba(var(--gold-rgb),0.2)" : "rgba(var(--text-rgb),0.05)"}`, background: ri === 0 ? "rgba(var(--gold-rgb),0.06)" : "transparent" }}>
@@ -106,12 +110,12 @@ function Block({ b }: { b: AnswerBlock }) {
     case "text":
       if (b.text.includes("|") && b.text.includes("\n")) return <TableFromText text={b.text} />;
       if (/^[\d., ()-]+$/.test(b.text.trim()) && b.text.includes(","))
-        return <p style={{ fontFamily: "ui-monospace,monospace", fontSize: 12, color: GOLD_LIGHT, background: "rgba(var(--gold-rgb),0.07)", borderRadius: 8, padding: "10px 14px", margin: "8px 0", lineHeight: 1.7, wordBreak: "break-all" }}>{b.text}</p>;
+        return <p style={{ fontFamily: "ui-monospace,monospace", fontSize: 12, color: GOLD_LIGHT, background: "rgba(var(--gold-rgb),0.07)", borderRadius: 2, padding: "10px 14px", margin: "8px 0", lineHeight: 1.7, wordBreak: "break-all" }}>{b.text}</p>;
       return <p style={{ fontSize: 13, color: "rgba(var(--text-rgb),0.6)", lineHeight: 1.65, margin: "5px 0", whiteSpace: "pre-wrap" }} dangerouslySetInnerHTML={{ __html: renderInlineMath(b.text) }} />;
 
     case "formula":
       return (
-        <div style={{ margin: "10px 0", borderRadius: 10, border: "1px solid rgba(var(--gold-rgb),0.25)", background: "rgba(var(--gold-rgb),0.07)", padding: "12px 16px" }}>
+        <div style={{ margin: "10px 0", borderRadius: 2, border: "1px solid rgba(var(--gold-rgb),0.25)", background: "rgba(var(--gold-rgb),0.07)", padding: "12px 16px" }}>
           <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: GOLD, marginBottom: 4, opacity: 0.7 }}>{b.label}</div>
           <div style={{ fontSize: 13, color: "rgba(var(--text-rgb),0.7)" }}
             dangerouslySetInnerHTML={{ __html: renderInlineMath(b.formula) }} />
@@ -121,9 +125,10 @@ function Block({ b }: { b: AnswerBlock }) {
       );
 
     case "pvalue": {
-      const sig = /P < 0\.0[0-9]|0\.001 < P < 0\.01|0\.01 < P < 0\.02|0\.005 < P < 0\.01|0\.001 < P < 0\.005|P < 0\.0005|0\.01 < P < 0\.025|0\.02 < P < 0\.05/.test(b.range);
+      const exact = b.range.match(/^P = ([\d.]+)$/);
+      const sig = exact ? parseFloat(exact[1]) < 0.05 : /P < 0\.0[0-9]|0\.001 < P < 0\.01|0\.01 < P < 0\.02|0\.005 < P < 0\.01|0\.001 < P < 0\.005|P < 0\.0005|0\.01 < P < 0\.025|0\.02 < P < 0\.05/.test(b.range);
       return (
-        <div style={{ margin: "10px 0", borderRadius: 10, padding: "12px 16px", textAlign: "center", border: `1px solid ${sig ? "rgba(var(--gold-rgb),0.4)" : "rgba(var(--text-rgb),0.1)"}`, background: sig ? "rgba(var(--gold-rgb),0.1)" : "rgba(var(--text-rgb),0.03)" }}>
+        <div style={{ margin: "10px 0", borderRadius: 2, padding: "12px 16px", textAlign: "center", border: `1px solid ${sig ? "rgba(var(--gold-rgb),0.4)" : "rgba(var(--text-rgb),0.1)"}`, background: sig ? "rgba(var(--gold-rgb),0.1)" : "rgba(var(--text-rgb),0.03)" }}>
           <span style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.08em", color: "rgba(var(--text-rgb),0.35)", marginRight: 10 }}>P-value</span>
           <span style={{ fontFamily: "ui-monospace,monospace", fontSize: 20, fontWeight: 800, color: sig ? GOLD_LIGHT : "rgba(var(--text-rgb),0.5)" }}>{b.range}</span>
         </div>
@@ -132,8 +137,8 @@ function Block({ b }: { b: AnswerBlock }) {
 
     case "conclusion":
       return (
-        <div style={{ marginTop: 16, borderRadius: 10, border: "1px solid rgba(var(--gold-rgb),0.19)", background: "rgba(var(--gold-rgb),0.07)", padding: "14px 16px" }}>
-          <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: GOLD, opacity: 0.7, marginBottom: 6 }}>Conclusion</div>
+        <div style={{ marginTop: 16, borderRadius: 2, border: "1px solid rgba(var(--gold-rgb),0.19)", background: "rgba(var(--gold-rgb),0.07)", padding: "14px 16px" }}>
+          <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: GOLD, opacity: 0.7, marginBottom: 6 }}>{b.title ?? "Conclusion"}</div>
           <p style={{ fontSize: 13, color: "rgba(var(--text-rgb),0.85)", lineHeight: 1.65, margin: 0 }}
             dangerouslySetInnerHTML={{ __html: renderInlineMath(b.text) }} />
         </div>
@@ -149,6 +154,13 @@ function Block({ b }: { b: AnswerBlock }) {
         </ul>
       );
 
+    case "code":
+      return (
+        <pre style={{ margin: "8px 0", borderRadius: 2, padding: "10px 14px", background: "rgba(var(--text-rgb),0.05)", border: "1px solid rgba(var(--text-rgb),0.1)", overflowX: "auto" }}>
+          <code style={{ fontFamily: "ui-monospace,monospace", fontSize: 12, color: "rgba(var(--text-rgb),0.8)", whiteSpace: "pre" }}>{b.code}</code>
+        </pre>
+      );
+
     default: return null;
   }
 }
@@ -161,7 +173,7 @@ function QuestionText({ text }: { text: string }) {
       {text.split("\n\n").filter(Boolean).map((para, i) => {
         if (para.includes("|") && para.includes("\n")) return <TableFromText key={i} text={para} />;
         if (/^[\d., ()-]+$/.test(para.trim()) && para.includes(","))
-          return <p key={i} style={{ fontFamily: "ui-monospace,monospace", fontSize: 12, color: GOLD_LIGHT, background: "rgba(var(--gold-rgb),0.07)", borderRadius: 8, padding: "10px 14px", margin: "8px 0", lineHeight: 1.7, wordBreak: "break-all" }}>{para}</p>;
+          return <p key={i} style={{ fontFamily: "ui-monospace,monospace", fontSize: 12, color: GOLD_LIGHT, background: "rgba(var(--gold-rgb),0.07)", borderRadius: 2, padding: "10px 14px", margin: "8px 0", lineHeight: 1.7, wordBreak: "break-all" }}>{para}</p>;
         if (para.includes("**"))
           return <p key={i} style={{ fontSize: 14, color: "rgba(var(--text-rgb),0.85)", lineHeight: 1.65, margin: "6px 0" }} dangerouslySetInnerHTML={{ __html: esc(para) }} />;
         return <p key={i} style={{ fontSize: 14, color: "rgba(var(--text-rgb),0.8)", lineHeight: 1.65, margin: "6px 0" }}>{para}</p>;
@@ -203,13 +215,13 @@ function ChapterSelect({ value, onChange }: { value: number; onChange: (v: numbe
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "10px 14px", borderRadius: 10, border: `1px solid ${open ? "rgba(var(--gold-rgb),0.5)" : "rgba(var(--text-rgb),0.12)"}`, background: "var(--surface)", color: "var(--text)", fontSize: 13, cursor: "pointer", textAlign: "left" }}
+        style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "10px 14px", borderRadius: 2, border: `1px solid ${open ? "rgba(var(--gold-rgb),0.5)" : "rgba(var(--text-rgb),0.12)"}`, background: "var(--surface)", color: "var(--text)", fontSize: 13, cursor: "pointer", textAlign: "left" }}
       >
         <span style={{ color: "rgba(var(--text-rgb),0.85)" }}>{selected?.label}</span>
         <span style={{ color: GOLD, fontSize: 10, flexShrink: 0 }}>{open ? "▲" : "▼"}</span>
       </button>
       {open && (
-        <div style={{ position: "absolute", ...(openAbove ? { bottom: "calc(100% + 6px)" } : { top: "calc(100% + 6px)" }), left: 0, right: 0, background: "var(--surface)", border: "1px solid rgba(var(--text-rgb),0.12)", borderRadius: 10, overflow: "hidden", zIndex: 100, boxShadow: "0 8px 32px rgba(0,0,0,0.18)" }}>
+        <div style={{ position: "absolute", ...(openAbove ? { bottom: "calc(100% + 6px)" } : { top: "calc(100% + 6px)" }), left: 0, right: 0, background: "var(--surface)", border: "1px solid rgba(var(--text-rgb),0.12)", borderRadius: 2, overflow: "hidden", zIndex: 100, boxShadow: "0 8px 32px rgba(0,0,0,0.18)" }}>
           <div ref={listRef} style={{ maxHeight: 360, overflowY: "auto" }}>
             {CHAPTER_OPTIONS.map(o => (
               <button
@@ -240,14 +252,12 @@ function FormulaCardSmall({ f }: { f: Formula }) {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
-        borderRadius: 10,
+        borderRadius: 2,
         border: `1px solid ${hovered ? "rgba(var(--gold-rgb),0.45)" : "rgba(var(--gold-rgb),0.12)"}`,
         background: hovered ? "rgba(var(--gold-rgb),0.07)" : "rgba(var(--text-rgb),0.02)",
         padding: "11px 14px",
         cursor: "default",
-        transform: hovered ? "translateY(-1px)" : "translateY(0)",
-        transition: "transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease",
-        boxShadow: hovered ? "0 6px 20px rgba(0,0,0,0.3)" : "none",
+        transition: "border-color 0.15s ease, background 0.15s ease",
         position: "relative",
         zIndex: hovered ? 2 : 1,
       }}
@@ -315,7 +325,7 @@ function ToolkitPanel({ panel, onClose }: { panel: "formulas" | "flowchart" | nu
               {panel === "formulas" ? "Formula Sheet" : "What Test? Flowchart"}
             </span>
           </div>
-          <button onClick={onClose} style={{ width: 28, height: 28, borderRadius: 8, border: "1px solid rgba(var(--text-rgb),0.1)", background: "rgba(var(--text-rgb),0.05)", color: "rgba(var(--text-rgb),0.5)", fontSize: 14, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1 }}>
+          <button onClick={onClose} style={{ width: 28, height: 28, borderRadius: 2, border: "1px solid rgba(var(--text-rgb),0.1)", background: "rgba(var(--text-rgb),0.05)", color: "rgba(var(--text-rgb),0.5)", fontSize: 14, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1 }}>
             ✕
           </button>
         </div>
@@ -434,6 +444,7 @@ export default function PracticePage() {
   const availableCalculable  = CALCULABLE_TYPES.filter(t => TEST_CHAPTER[t] <= maxChapter);
   const availableIdentifyOnly = IDENTIFY_ONLY_TYPES.filter(t => TEST_CHAPTER[t] <= maxChapter);
   const allAvailable          = [...availableCalculable, ...availableIdentifyOnly];
+  const identifyAvailable     = allAvailable.filter(t => !NON_TEST_TYPES.includes(t));
 
   // Keep selectedTests in sync when chapter changes
   useEffect(() => {
@@ -457,12 +468,12 @@ export default function PracticePage() {
 
   const selectAll  = () => { setIdentifyMode(false); setSelectedTests(new Set(allAvailable)); setShowTestConfig(false); };
   const selectCalc = () => { setIdentifyMode(false); setSelectedTests(new Set(availableCalculable)); setShowTestConfig(false); };
-  const selectId   = () => { setIdentifyMode(true);  setSelectedTests(new Set(allAvailable)); setShowTestConfig(false); };
+  const selectId   = () => { setIdentifyMode(true);  setSelectedTests(new Set(identifyAvailable)); setShowTestConfig(false); };
 
   const rng = useCallback(() => Math.random(), []);
 
   const generate = useCallback(() => {
-    const pool = [...selectedTests].filter(t => allAvailable.includes(t));
+    const pool = [...selectedTests].filter(t => (identifyMode ? identifyAvailable : allAvailable).includes(t));
     if (pool.length === 0) return;
     const chosen = pool[Math.floor(Math.random() * pool.length)];
     const s = Date.now() + Math.floor(Math.random() * 1e9);
@@ -479,19 +490,20 @@ export default function PracticePage() {
     const fixedDistractors = MCQ_DISTRACTORS[chosen];
     const distractors = fixedDistractors
       ? fixedDistractors
-      : shuffleArr(allAvailable.filter(t => t !== chosen)).slice(0, 3);
+      : shuffleArr(identifyAvailable.filter(t => t !== chosen)).slice(0, 3);
     setMcqOptions(shuffleArr([chosen, ...distractors]));
-  }, [selectedTests, allAvailable, maxChapter, identifyMode, rng]);
+  }, [selectedTests, allAvailable, identifyAvailable, maxChapter, identifyMode, rng]);
 
   const allCalcSelected = availableCalculable.length > 0 && availableCalculable.every(t => selectedTests.has(t));
-  const allTestsSelected = allAvailable.length > 0 && allAvailable.every(t => selectedTests.has(t));
+  const presetPool = identifyMode ? identifyAvailable : allAvailable;
+  const allTestsSelected = presetPool.length > 0 && presetPool.every(t => selectedTests.has(t));
   const isAllPreset  = !identifyMode && allTestsSelected;
   const isCalcPreset = !identifyMode && allCalcSelected && !allTestsSelected;
   const isIdPreset   = identifyMode && allTestsSelected;
 
   const filterLabel = isAllPreset ? "All tests" : isCalcPreset ? "Calculable only" : isIdPreset ? "Identify only" : `${selectedTests.size} tests`;
 
-  const card: React.CSSProperties = { background: "var(--surface)", border: "1px solid rgba(var(--text-rgb),0.08)", borderLeft: "3px solid var(--gold)", borderRadius: 10, padding: 24, position: "relative", boxShadow: "0 1px 4px rgba(0,0,0,0.06)" };
+  const card: React.CSSProperties = { background: "var(--surface)", border: "1px solid rgba(var(--text-rgb),0.12)", borderTop: "2px solid var(--text)", borderRadius: 2, padding: 24, position: "relative", boxShadow: "0 1px 4px rgba(0,0,0,0.06)" };
 
   return (
     <>
@@ -544,9 +556,9 @@ export default function PracticePage() {
               return (
                 <button key={opt.key} type="button"
                   onClick={() => setToolkitPanel(active ? null : opt.key)}
-                  style={{ flex: 1, display: "flex", alignItems: "center", gap: 10, padding: "12px 18px", borderRadius: 10, border: `1.5px solid ${active ? "rgba(var(--gold-rgb),0.7)" : "rgba(var(--gold-rgb),0.28)"}`, background: active ? "rgba(var(--gold-rgb),0.13)" : "rgba(var(--gold-rgb),0.05)", cursor: "pointer", transition: "all 0.15s ease" }}
+                  style={{ flex: 1, display: "flex", alignItems: "center", gap: 10, padding: "12px 18px", borderRadius: 2, border: `1px solid ${active ? "rgba(var(--gold-rgb),0.7)" : "rgba(var(--text-rgb),0.12)"}`, borderTop: `2px solid ${active ? "var(--gold)" : "var(--text)"}`, background: active ? "rgba(var(--gold-rgb),0.06)" : "var(--surface)", cursor: "pointer", transition: "all 0.15s ease" }}
                 >
-                  <span style={{ width: 30, height: 30, borderRadius: 8, background: active ? "rgba(var(--gold-rgb),0.22)" : "rgba(var(--gold-rgb),0.1)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, color: "var(--gold)", flexShrink: 0, fontFamily: "ui-serif, Georgia, serif" }}>{opt.symbol}</span>
+                  <span style={{ width: 30, height: 30, borderRadius: 2, background: active ? "rgba(var(--gold-rgb),0.22)" : "rgba(var(--gold-rgb),0.1)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, color: "var(--gold)", flexShrink: 0, fontFamily: "ui-serif, Georgia, serif" }}>{opt.symbol}</span>
                   <span style={{ fontSize: 13, fontWeight: 700, color: active ? "var(--gold-light)" : "rgba(var(--text-rgb),0.65)" }}>{opt.label}</span>
                   <span style={{ marginLeft: "auto", fontSize: 11, color: active ? "var(--gold)" : "rgba(var(--gold-rgb),0.4)", fontWeight: 600 }}>{active ? "✕" : "↗"}</span>
                 </button>
@@ -575,12 +587,12 @@ export default function PracticePage() {
                   { label: "Identify only", active: isIdPreset,   fn: selectId   },
                 ].map(q => (
                   <button key={q.label} type="button" onClick={q.fn} className="quick-btn"
-                    style={{ padding: "6px 16px", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer", border: `1px solid ${q.active ? "rgba(var(--gold-rgb),0.6)" : "rgba(var(--text-rgb),0.12)"}`, background: q.active ? "rgba(var(--gold-rgb),0.14)" : "transparent", color: q.active ? GOLD_LIGHT : "rgba(var(--text-rgb),0.45)" }}>
+                    style={{ padding: "6px 16px", borderRadius: 2, fontSize: 12, fontWeight: 600, cursor: "pointer", border: `1px solid ${q.active ? "rgba(var(--gold-rgb),0.6)" : "rgba(var(--text-rgb),0.12)"}`, background: q.active ? "rgba(var(--gold-rgb),0.14)" : "transparent", color: q.active ? GOLD_LIGHT : "rgba(var(--text-rgb),0.45)" }}>
                     {q.label}
                   </button>
                 ))}
                 <button type="button" onClick={() => setShowTestConfig(v => !v)} className="quick-btn"
-                  style={{ padding: "6px 14px", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer", border: `1px solid ${showTestConfig ? "rgba(var(--text-rgb),0.25)" : "rgba(var(--text-rgb),0.1)"}`, background: showTestConfig ? "rgba(var(--text-rgb),0.07)" : "transparent", color: showTestConfig ? "rgba(var(--text-rgb),0.8)" : "rgba(var(--text-rgb),0.35)", display: "flex", alignItems: "center", gap: 5 }}>
+                  style={{ padding: "6px 14px", borderRadius: 2, fontSize: 12, fontWeight: 600, cursor: "pointer", border: `1px solid ${showTestConfig ? "rgba(var(--text-rgb),0.25)" : "rgba(var(--text-rgb),0.1)"}`, background: showTestConfig ? "rgba(var(--text-rgb),0.07)" : "transparent", color: showTestConfig ? "rgba(var(--text-rgb),0.8)" : "rgba(var(--text-rgb),0.35)", display: "flex", alignItems: "center", gap: 5 }}>
                   Custom {showTestConfig ? "▲" : "▼"}
                 </button>
                 {/* Status pill */}
@@ -596,11 +608,11 @@ export default function PracticePage() {
                     <div>
                       <div style={{ fontSize: 10, color: "rgba(var(--gold-rgb),0.45)", marginBottom: 8, letterSpacing: "0.06em", fontWeight: 600 }}>ALL TESTS — IDENTIFY ONLY</div>
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                        {allAvailable.map(t => {
+                        {identifyAvailable.map(t => {
                           const on = selectedTests.has(t);
                           return (
                             <button key={t} type="button" onClick={() => toggleTest(t)} className="chip-btn"
-                              style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "5px 12px", borderRadius: 7, fontSize: 12, fontWeight: 500, cursor: "pointer", border: `1px solid ${on ? "rgba(var(--gold-rgb),0.55)" : "rgba(var(--text-rgb),0.1)"}`, background: on ? "rgba(var(--gold-rgb),0.14)" : "rgba(var(--text-rgb),0.03)", color: on ? GOLD_LIGHT : "rgba(var(--text-rgb),0.35)" }}>
+                              style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "5px 12px", borderRadius: 2, fontSize: 12, fontWeight: 500, cursor: "pointer", border: `1px solid ${on ? "rgba(var(--gold-rgb),0.55)" : "rgba(var(--text-rgb),0.1)"}`, background: on ? "rgba(var(--gold-rgb),0.14)" : "rgba(var(--text-rgb),0.03)", color: on ? GOLD_LIGHT : "rgba(var(--text-rgb),0.35)" }}>
                               <span style={{ width: 5, height: 5, borderRadius: "50%", background: on ? GOLD : "rgba(var(--text-rgb),0.2)", display: "inline-block", flexShrink: 0 }} />
                               {TEST_LABELS[t]}
                             </button>
@@ -616,7 +628,7 @@ export default function PracticePage() {
                           const on = selectedTests.has(t);
                           return (
                             <button key={t} type="button" onClick={() => toggleTest(t)} className="chip-btn"
-                              style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "5px 12px", borderRadius: 7, fontSize: 12, fontWeight: 500, cursor: "pointer", border: `1px solid ${on ? "rgba(var(--gold-rgb),0.55)" : "rgba(var(--text-rgb),0.1)"}`, background: on ? "rgba(var(--gold-rgb),0.14)" : "rgba(var(--text-rgb),0.03)", color: on ? GOLD_LIGHT : "rgba(var(--text-rgb),0.35)" }}>
+                              style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "5px 12px", borderRadius: 2, fontSize: 12, fontWeight: 500, cursor: "pointer", border: `1px solid ${on ? "rgba(var(--gold-rgb),0.55)" : "rgba(var(--text-rgb),0.1)"}`, background: on ? "rgba(var(--gold-rgb),0.14)" : "rgba(var(--text-rgb),0.03)", color: on ? GOLD_LIGHT : "rgba(var(--text-rgb),0.35)" }}>
                               <span style={{ width: 5, height: 5, borderRadius: "50%", background: on ? GOLD : "rgba(var(--text-rgb),0.2)", display: "inline-block", flexShrink: 0 }} />
                               {TEST_LABELS[t]}
                             </button>
@@ -633,7 +645,7 @@ export default function PracticePage() {
                           const on = selectedTests.has(t);
                           return (
                             <button key={t} type="button" onClick={() => toggleTest(t)} className="chip-btn"
-                              style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "5px 12px", borderRadius: 7, fontSize: 12, fontWeight: 500, cursor: "pointer", border: `1px solid ${on ? "rgba(var(--text-rgb),0.3)" : "rgba(var(--text-rgb),0.08)"}`, background: on ? "rgba(var(--text-rgb),0.07)" : "rgba(var(--text-rgb),0.02)", color: on ? "rgba(var(--text-rgb),0.75)" : "rgba(var(--text-rgb),0.3)" }}>
+                              style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "5px 12px", borderRadius: 2, fontSize: 12, fontWeight: 500, cursor: "pointer", border: `1px solid ${on ? "rgba(var(--text-rgb),0.3)" : "rgba(var(--text-rgb),0.08)"}`, background: on ? "rgba(var(--text-rgb),0.07)" : "rgba(var(--text-rgb),0.02)", color: on ? "rgba(var(--text-rgb),0.75)" : "rgba(var(--text-rgb),0.3)" }}>
                               <span style={{ width: 5, height: 5, borderRadius: "50%", background: on ? "rgba(var(--text-rgb),0.6)" : "rgba(var(--text-rgb),0.15)", display: "inline-block", flexShrink: 0 }} />
                               {TEST_LABELS[t]}
                             </button>
@@ -652,7 +664,7 @@ export default function PracticePage() {
             {/* Generate */}
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <button onClick={generate} className="action-btn"
-                style={{ background: GOLD, color: "#ffffff", border: "none", borderRadius: 9, padding: "11px 26px", fontSize: 14, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 20px rgba(var(--gold-rgb),0.3)", letterSpacing: "0.01em" }}>
+                style={{ background: GOLD, color: "#ffffff", border: "none", borderRadius: 2, padding: "11px 26px", fontSize: 14, fontWeight: 700, cursor: "pointer", letterSpacing: "0.01em" }}>
                 Generate Question
               </button>
             </div>
@@ -700,7 +712,7 @@ export default function PracticePage() {
                         return (
                           <button key={opt} type="button"
                             onClick={() => { if (!mcqChoice) setMcqChoice(opt); }}
-                            style={{ padding: "11px 14px", borderRadius: 10, border: `1.5px solid ${borderColor}`, background: bg, color, fontSize: 13, fontWeight: 500, cursor: mcqChoice ? "default" : "pointer", textAlign: "left", lineHeight: 1.4, transition: "border-color 0.18s, background 0.18s, color 0.18s" }}>
+                            style={{ padding: "11px 14px", borderRadius: 2, border: `1px solid ${borderColor}`, background: bg, color, fontSize: 13, fontWeight: 500, cursor: mcqChoice ? "default" : "pointer", textAlign: "left", lineHeight: 1.4, transition: "border-color 0.18s, background 0.18s, color 0.18s" }}>
                             {revealed && isCorrect && <span style={{ marginRight: 6 }}>✓</span>}
                             {revealed && chosen && !isCorrect && <span style={{ marginRight: 6 }}>✗</span>}
                             {TEST_LABELS[opt]}
@@ -711,7 +723,7 @@ export default function PracticePage() {
 
                     {/* Result message */}
                     {mcqChoice && (
-                      <div style={{ marginTop: 14, padding: "12px 16px", borderRadius: 10, background: mcqChoice === question.testType ? "rgba(134,197,120,0.08)" : "rgba(220,80,80,0.08)", border: `1px solid ${mcqChoice === question.testType ? "rgba(134,197,120,0.3)" : "rgba(220,80,80,0.25)"}` }}>
+                      <div style={{ marginTop: 14, padding: "12px 16px", borderRadius: 2, background: mcqChoice === question.testType ? "rgba(134,197,120,0.08)" : "rgba(220,80,80,0.08)", border: `1px solid ${mcqChoice === question.testType ? "rgba(134,197,120,0.3)" : "rgba(220,80,80,0.25)"}` }}>
                         <p style={{ fontSize: 13, color: mcqChoice === question.testType ? "#a8e09a" : "rgba(255,150,150,0.9)", margin: "0 0 4px", fontWeight: 600 }}>
                           {mcqChoice === question.testType ? "Correct!" : `Not quite — the answer is ${TEST_LABELS[question.testType]}`}
                         </p>
@@ -734,12 +746,12 @@ export default function PracticePage() {
                   <div style={{ marginTop: 20, display: "flex", gap: 10, flexWrap: "wrap" }}>
                     {question.category === "calculable" && (
                       <button onClick={() => setShowAnswer(v => !v)} className="reveal-btn"
-                        style={{ borderRadius: 8, border: `1.5px solid ${showAnswer ? GOLD : "rgba(var(--text-rgb),0.15)"}`, background: showAnswer ? "rgba(var(--gold-rgb),0.15)" : "transparent", color: showAnswer ? GOLD_LIGHT : "rgba(var(--text-rgb),0.6)", padding: "9px 22px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+                        style={{ borderRadius: 2, border: `1px solid ${showAnswer ? GOLD : "rgba(var(--text-rgb),0.15)"}`, background: showAnswer ? "rgba(var(--gold-rgb),0.15)" : "transparent", color: showAnswer ? GOLD_LIGHT : "rgba(var(--text-rgb),0.6)", padding: "9px 22px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
                         {showAnswer ? "Hide Answer" : "Show Answer"}
                       </button>
                     )}
                     <button onClick={generate} className="new-btn"
-                      style={{ borderRadius: 8, border: "1px solid rgba(var(--text-rgb),0.1)", background: "transparent", color: "rgba(var(--text-rgb),0.4)", padding: "9px 22px", fontSize: 13, cursor: "pointer" }}>
+                      style={{ borderRadius: 2, border: "1px solid rgba(var(--text-rgb),0.1)", background: "transparent", color: "rgba(var(--text-rgb),0.4)", padding: "9px 22px", fontSize: 13, cursor: "pointer" }}>
                       New Question
                     </button>
                   </div>
@@ -754,7 +766,7 @@ export default function PracticePage() {
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                       <span style={{ fontSize: 10, color: "rgba(var(--text-rgb),0.2)" }}>Seed {seed}</span>
                       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                        <span style={{ fontSize: 10, color: "rgba(var(--text-rgb),0.2)" }}>α = 0.05</span>
+                        {question.testType !== "probability" && <span style={{ fontSize: 10, color: "rgba(var(--text-rgb),0.2)" }}>α = 0.05</span>}
                         {reportStatus === "sent" ? (
                           <span style={{ fontSize: 11, color: "rgba(134,197,120,0.9)", fontWeight: 600 }}>✓ Reported</span>
                         ) : (
@@ -764,7 +776,7 @@ export default function PracticePage() {
                     </div>
 
                     {reportOpen && reportStatus !== "sent" && (
-                      <div style={{ marginTop: 12, padding: "14px 16px", borderRadius: 10, border: "1px solid rgba(var(--text-rgb),0.1)", background: "rgba(var(--text-rgb),0.03)" }}>
+                      <div style={{ marginTop: 12, padding: "14px 16px", borderRadius: 2, border: "1px solid rgba(var(--text-rgb),0.1)", background: "rgba(var(--text-rgb),0.03)" }}>
                         <div style={{ fontSize: 11, fontWeight: 600, color: "rgba(var(--text-rgb),0.5)", marginBottom: 8 }}>
                           Describe the issue <span style={{ fontWeight: 400, opacity: 0.6 }}>(seed {seed} will be included automatically)</span>
                         </div>
@@ -773,7 +785,7 @@ export default function PracticePage() {
                           onChange={e => setReportText(e.target.value)}
                           placeholder="e.g. The expected values in the table don't match the null hypothesis stated above."
                           rows={3}
-                          style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", borderRadius: 7, border: "1px solid rgba(var(--text-rgb),0.15)", background: "var(--surface)", color: "var(--text)", fontSize: 12, resize: "vertical", outline: "none", fontFamily: "inherit" }}
+                          style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", borderRadius: 2, border: "1px solid rgba(var(--text-rgb),0.15)", background: "var(--surface)", color: "var(--text)", fontSize: 12, resize: "vertical", outline: "none", fontFamily: "inherit" }}
                         />
                         <div style={{ display: "flex", gap: 8, marginTop: 8, alignItems: "center" }}>
                           <button
@@ -791,7 +803,7 @@ export default function PracticePage() {
                                 setReportStatus("error");
                               }
                             }}
-                            style={{ padding: "6px 16px", borderRadius: 7, border: "none", background: GOLD, color: "#fff", fontSize: 12, fontWeight: 600, cursor: reportText.trim() ? "pointer" : "not-allowed", opacity: reportText.trim() ? 1 : 0.45 }}
+                            style={{ padding: "6px 16px", borderRadius: 2, border: "none", background: GOLD, color: "#fff", fontSize: 12, fontWeight: 600, cursor: reportText.trim() ? "pointer" : "not-allowed", opacity: reportText.trim() ? 1 : 0.45 }}
                           >
                             {reportStatus === "sending" ? "Sending…" : "Send"}
                           </button>
@@ -810,7 +822,7 @@ export default function PracticePage() {
 
           {/* Empty state */}
           {!question && (
-            <div style={{ border: "1.5px dashed rgba(var(--gold-rgb),0.18)", borderRadius: 14, padding: "60px 24px", textAlign: "center", position: "relative", zIndex: 1 }}>
+            <div style={{ border: "1px dashed rgba(var(--gold-rgb),0.18)", borderRadius: 2, padding: "60px 24px", textAlign: "center", position: "relative", zIndex: 1 }}>
               <div style={{ fontSize: 52, color: "rgba(var(--gold-rgb),0.15)", marginBottom: 12, fontFamily: "ui-serif,serif", lineHeight: 1 }}>Σ</div>
               <p style={{ fontSize: 13, color: "rgba(var(--text-rgb),0.25)", margin: 0 }}>Select your tests above and generate a question.</p>
             </div>

@@ -154,7 +154,7 @@ function SourceHandles({ optionCount }: { optionCount: number }) {
 function DecisionNode({ data }: NodeProps) {
   const d = data as FlowNodeData;
   return (
-    <div style={{ width: NODE_W, padding: "10px 14px", borderRadius: 9, border: "1.5px solid var(--node-decision-border)", background: "var(--node-decision-bg)" }}>
+    <div style={{ width: NODE_W, padding: "10px 14px", borderRadius: 2, border: "1px solid var(--node-decision-border)", background: "var(--node-decision-bg)" }}>
       <Handle type="target" position={Position.Top}    style={HS} />
       <div style={{ fontSize: 8, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: "var(--node-decision-label)", marginBottom: 5 }}>Decision</div>
       <div style={{ fontSize: 11, color: "var(--node-decision-text)", lineHeight: 1.45 }}>{d.label}</div>
@@ -166,7 +166,7 @@ function DecisionNode({ data }: NodeProps) {
 function CheckNode({ data }: NodeProps) {
   const d = data as FlowNodeData;
   return (
-    <div style={{ width: NODE_W, padding: "10px 14px", borderRadius: 9, border: "1.5px solid var(--node-check-border)", background: "var(--node-check-bg)" }}>
+    <div style={{ width: NODE_W, padding: "10px 14px", borderRadius: 2, border: "1px solid var(--node-check-border)", background: "var(--node-check-bg)" }}>
       <Handle type="target" position={Position.Top}    style={HS} />
       <div style={{ fontSize: 8, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: "var(--node-check-label)", marginBottom: 5 }}>Check</div>
       <div style={{ fontSize: 11, color: "var(--node-check-text)", lineHeight: 1.45 }}>{d.label}</div>
@@ -178,7 +178,7 @@ function CheckNode({ data }: NodeProps) {
 function TransformNode({ data }: NodeProps) {
   const d = data as FlowNodeData;
   return (
-    <div style={{ width: NODE_W, padding: "10px 14px", borderRadius: 9, border: "1.5px solid var(--node-transform-border)", background: "var(--node-transform-bg)" }}>
+    <div style={{ width: NODE_W, padding: "10px 14px", borderRadius: 2, border: "1px solid var(--node-transform-border)", background: "var(--node-transform-bg)" }}>
       <Handle type="target" position={Position.Top}    style={HS} />
       <div style={{ fontSize: 8, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: "var(--node-transform-label)", marginBottom: 5 }}>Transformation</div>
       <div style={{ fontSize: 11, color: "var(--node-transform-text)", lineHeight: 1.45 }}>{d.label}</div>
@@ -191,7 +191,7 @@ function OutcomeNode({ data }: NodeProps) {
   const d = data as FlowNodeData;
   if (d.locked) {
     return (
-      <div style={{ width: NODE_W, padding: "10px 14px", borderRadius: 9, border: "1px solid rgba(var(--text-rgb),0.1)", background: "rgba(var(--text-rgb),0.02)", opacity: 0.38 }}>
+      <div style={{ width: NODE_W, padding: "10px 14px", borderRadius: 2, border: "1px solid rgba(var(--text-rgb),0.1)", background: "rgba(var(--text-rgb),0.02)", opacity: 0.38 }}>
         <Handle type="target" position={Position.Top}    style={HS} />
         <div style={{ fontSize: 8, color: "rgba(var(--text-rgb),0.3)", marginBottom: 4 }}>
           {d.isAdvanced ? "Not in BIOL 300" : d.chapter ? `Ch.${d.chapter} — Not yet covered` : ""}
@@ -202,7 +202,7 @@ function OutcomeNode({ data }: NodeProps) {
     );
   }
   return (
-    <div style={{ width: NODE_W, padding: "10px 14px", borderRadius: 9, border: "2px solid rgba(var(--gold-rgb),0.58)", background: "rgba(var(--gold-rgb),0.12)" }}>
+    <div style={{ width: NODE_W, padding: "10px 14px", borderRadius: 2, border: "2px solid rgba(var(--gold-rgb),0.58)", background: "rgba(var(--gold-rgb),0.12)" }}>
       <Handle type="target" position={Position.Top}    style={HS} />
       {(d.chapter || d.note) && (
         <div style={{ fontSize: 8, fontWeight: 700, letterSpacing: "0.07em", color: "rgba(var(--gold-rgb),0.65)", marginBottom: 5 }}>
@@ -234,7 +234,7 @@ function FlowchartVisual({ flowNodes, maxChapter }: { flowNodes: Record<string, 
   );
 
   return (
-    <div style={{ height: 640, borderRadius: 12, overflow: "hidden", border: "1px solid rgba(var(--gold-rgb),0.2)" }}>
+    <div style={{ height: 640, borderRadius: 2, overflow: "hidden", border: "1px solid rgba(var(--text-rgb),0.12)", borderTop: "2px solid var(--text)" }}>
       <style>{`
         .react-flow__controls { gap: 2px; }
         .react-flow__controls-button {
@@ -242,7 +242,7 @@ function FlowchartVisual({ flowNodes, maxChapter }: { flowNodes: Record<string, 
           border: 1px solid rgba(var(--text-rgb),0.15) !important;
           fill: var(--gold) !important;
           box-shadow: 0 1px 4px rgba(0,0,0,0.08) !important;
-          border-radius: 7px !important;
+          border-radius: 2px !important;
         }
         .react-flow__controls-button:hover {
           background: rgba(var(--gold-rgb),0.08) !important;
@@ -286,12 +286,12 @@ function ChapterSelect({ value, onChange }: { value: number; onChange: (v: numbe
   return (
     <div style={{ position: "relative", display: "inline-block", minWidth: 260 }}>
       <button type="button" onClick={() => setOpen(o => !o)}
-        style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 14px", borderRadius: 9, border: `1px solid ${open ? "rgba(var(--gold-rgb),0.5)" : "rgba(var(--text-rgb),0.12)"}`, background: "var(--surface)", color: "var(--text)", fontSize: 12, cursor: "pointer", width: "100%" }}>
+        style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 14px", borderRadius: 2, border: `1px solid ${open ? "rgba(var(--gold-rgb),0.5)" : "rgba(var(--text-rgb),0.12)"}`, background: "var(--surface)", color: "var(--text)", fontSize: 12, cursor: "pointer", width: "100%" }}>
         <span style={{ color: "rgba(var(--text-rgb),0.8)", flex: 1, textAlign: "left" }}>{selected?.label}</span>
         <span style={{ color: GOLD, fontSize: 9, flexShrink: 0 }}>{open ? "▲" : "▼"}</span>
       </button>
       {open && (
-        <div style={{ position: "absolute", top: "calc(100% + 4px)", left: 0, right: 0, background: "var(--surface)", border: "1px solid rgba(var(--text-rgb),0.12)", borderRadius: 9, overflow: "hidden", zIndex: 100, boxShadow: "0 8px 32px rgba(0,0,0,0.15)" }}>
+        <div style={{ position: "absolute", top: "calc(100% + 4px)", left: 0, right: 0, background: "var(--surface)", border: "1px solid rgba(var(--text-rgb),0.12)", borderRadius: 2, overflow: "hidden", zIndex: 100, boxShadow: "0 8px 32px rgba(0,0,0,0.15)" }}>
           {CHAPTER_OPTIONS.map(o => (
             <button key={o.value} type="button" onClick={() => { onChange(o.value); setOpen(false); }}
               style={{ width: "100%", textAlign: "left", padding: "8px 14px", fontSize: 12, background: o.value === value ? "rgba(var(--gold-rgb),0.12)" : "transparent", color: o.value === value ? GOLD_LIGHT : "rgba(var(--text-rgb),0.65)", border: "none", cursor: "pointer", borderBottom: "1px solid rgba(var(--text-rgb),0.04)" }}
@@ -353,7 +353,7 @@ function FlowNavigator({ nodes, startId, maxChapter }: { nodes: Record<string, F
     <div>
       <Breadcrumb steps={history} onJump={jumpTo} />
 
-      <div style={{ borderRadius: 14, border: `1.5px solid ${isLocked ? "rgba(var(--text-rgb),0.1)" : accent.border}`, background: isLocked ? "rgba(var(--text-rgb),0.02)" : accent.bg, padding: "22px 24px", marginBottom: 16, transition: "border-color 0.2s, background 0.2s" }}>
+      <div style={{ borderRadius: 2, border: `1px solid ${isLocked ? "rgba(var(--text-rgb),0.1)" : accent.border}`, borderTop: "2px solid var(--text)", background: isLocked ? "rgba(var(--text-rgb),0.02)" : accent.bg, padding: "22px 24px", marginBottom: 16, transition: "border-color 0.2s, background 0.2s" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
           <span style={{ fontSize: 9, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: isLocked ? "rgba(var(--text-rgb),0.2)" : accent.labelColor, background: isLocked ? "rgba(var(--text-rgb),0.04)" : accent.labelBg, border: `1px solid ${isLocked ? "rgba(var(--text-rgb),0.08)" : accent.labelBorder}`, borderRadius: 100, padding: "2px 8px" }}>
             {isOutcome ? (isLocked ? "Not yet covered" : node.isAdvanced ? "Beyond BIOL 300" : "Test") : accent.label}
@@ -378,7 +378,7 @@ function FlowNavigator({ nodes, startId, maxChapter }: { nodes: Record<string, F
             const nextLocked  = nextOutcome && ((nextNode?.chapter !== undefined && nextNode.chapter > maxChapter) || nextNode?.isAdvanced === true);
             return (
               <button key={opt.nextId} type="button" onClick={() => choose(opt)}
-                style={{ textAlign: "left", padding: "12px 18px", borderRadius: 10, border: `1px solid ${nextLocked ? "rgba(var(--text-rgb),0.08)" : "rgba(var(--gold-rgb),0.22)"}`, background: nextLocked ? "rgba(var(--text-rgb),0.02)" : "rgba(var(--text-rgb),0.03)", color: nextLocked ? "rgba(var(--text-rgb),0.25)" : "rgba(var(--text-rgb),0.8)", fontSize: 14, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, transition: "border-color 0.15s, background 0.15s" }}
+                style={{ textAlign: "left", padding: "12px 18px", borderRadius: 2, border: `1px solid ${nextLocked ? "rgba(var(--text-rgb),0.08)" : "rgba(var(--gold-rgb),0.22)"}`, background: nextLocked ? "rgba(var(--text-rgb),0.02)" : "rgba(var(--text-rgb),0.03)", color: nextLocked ? "rgba(var(--text-rgb),0.25)" : "rgba(var(--text-rgb),0.8)", fontSize: 14, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, transition: "border-color 0.15s, background 0.15s" }}
                 onMouseOver={e => { if (!nextLocked) { const el = e.currentTarget; el.style.borderColor = "rgba(var(--gold-rgb),0.5)"; el.style.background = "rgba(var(--gold-rgb),0.06)"; } }}
                 onMouseOut={e => { const el = e.currentTarget; el.style.borderColor = nextLocked ? "rgba(var(--text-rgb),0.08)" : "rgba(var(--gold-rgb),0.22)"; el.style.background = nextLocked ? "rgba(var(--text-rgb),0.02)" : "rgba(var(--text-rgb),0.03)"; }}>
                 <span>{opt.label}</span>
@@ -392,7 +392,7 @@ function FlowNavigator({ nodes, startId, maxChapter }: { nodes: Record<string, F
       {(isOutcome || !node.options?.length) && (
         <div style={{ marginTop: 20 }}>
           <button type="button" onClick={reset}
-            style={{ padding: "9px 22px", borderRadius: 9, border: "1px solid rgba(var(--gold-rgb),0.3)", background: "transparent", color: GOLD_LIGHT, fontSize: 13, fontWeight: 600, cursor: "pointer" }}
+            style={{ padding: "9px 22px", borderRadius: 2, border: "1px solid rgba(var(--gold-rgb),0.3)", background: "transparent", color: GOLD_LIGHT, fontSize: 13, fontWeight: 600, cursor: "pointer" }}
             onMouseOver={e => { (e.currentTarget as HTMLButtonElement).style.background = "rgba(var(--gold-rgb),0.08)"; }}
             onMouseOut={e => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}>
             ↺ Start over
@@ -467,7 +467,7 @@ export default function FlowchartPage() {
           {/* Controls bar */}
           <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 26, flexWrap: "wrap" }}>
             {/* Mode toggle */}
-            <div style={{ display: "flex", gap: 3, background: "rgba(var(--text-rgb),0.05)", borderRadius: 9, padding: 3 }}>
+            <div style={{ display: "flex", gap: 3, background: "rgba(var(--text-rgb),0.05)", borderRadius: 2, padding: 3 }}>
               {(["visual", "wizard"] as Mode[]).map(m => (
                 <button key={m} type="button" onClick={() => setMode(m)}
                   style={{ padding: "5px 16px", borderRadius: 6, fontSize: 12, fontWeight: 600, border: "none", cursor: "pointer", background: mode === m ? GOLD : "transparent", color: mode === m ? "#002145" : "rgba(var(--text-rgb),0.4)", transition: "background 0.15s, color 0.15s" }}>
