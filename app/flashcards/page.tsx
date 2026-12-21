@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import katex from "katex";
-import { FLASHCARDS, FLASHCARD_CHAPTERS, KIND_LABELS, type CardKind, type Flashcard } from "../lib/flashcardData";
+import { FLASHCARDS, FLASHCARD_CHAPTERS, KIND_LABELS, type CardKind, type Flashcard, type IllustrationKind, type RPlotKind } from "../lib/flashcardData";
 import RPlot from "./RPlot";
+import Illustration from "./Illustration";
 import { schedule, newCardState, formatInterval, LEARN_AHEAD, type CardState, type Rating } from "../lib/srs";
 
 const GOLD = "var(--gold)";
@@ -498,7 +499,7 @@ export default function FlashcardsPage() {
                     );
                   })()}
                   <CardText text={card.back} code={card.code} />
-                  {card.plot && <RPlot kind={card.plot} />}
+                  {card.plot && (card.plot.startsWith("ill-") ? <Illustration kind={card.plot as IllustrationKind} /> : <RPlot kind={card.plot as RPlotKind} />)}
                 </div>
               ) : typeIn ? null : (
                 <p style={{ marginTop: 26, fontSize: 14, color: "rgba(var(--text-rgb),0.4)", fontStyle: "italic" }}>

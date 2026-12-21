@@ -16,9 +16,16 @@
 
 export type CardKind = "concept" | "choosing" | "r";
 
-export type PlotKind =
+// R output sketches (R code cards) and diagrams (concept cards about graphs).
+export type RPlotKind =
   | "gg-histogram" | "gg-bar" | "gg-boxplot" | "gg-scatter" | "gg-scatter-minimal"
   | "base-hist" | "qqnorm" | "mosaic" | "residual";
+export type IllustrationKind =
+  | "ill-bar-vs-hist" | "ill-two-categorical" | "ill-cat-num" | "ill-two-numerical"
+  | "ill-shapes" | "ill-skew" | "ill-bimodal" | "ill-cdf" | "ill-mean-median" | "ill-boxplot"
+  | "ill-qq" | "ill-residual-good" | "ill-residual-bad" | "ill-interaction" | "ill-influential"
+  | "ill-ancova" | "ill-correlation";
+export type PlotKind = RPlotKind | IllustrationKind;
 
 export interface Flashcard {
   id: string;
@@ -123,26 +130,33 @@ A: Discrete variables take indivisible values and are counted (e.g. number of li
 ## 2 | Displaying data
 Q: When do you use a bar graph vs. a histogram?
 A: A bar graph shows the frequency distribution of a categorical variable. A histogram shows the frequency distribution of a numerical variable.
+P: ill-bar-vs-hist
 
 Q: Which graphs show an association between two categorical variables?
 A: A contingency table, a grouped bar graph, or a mosaic plot.
+P: ill-two-categorical
 
 Q: Which graphs show an association between a categorical and a numerical variable?
 A: Multiple histograms, strip charts, violin plots, or box plots. A bar graph of means is a poor choice because it hides the spread of the data.
+P: ill-cat-num
 
 Q: Which graph shows an association between two numerical variables?
 A: A scatter plot. A line graph is used instead when the observations have a natural order, such as time.
+P: ill-two-numerical
 
 Q: Describing the shape of a frequency distribution
 A: - **Symmetric:** the two halves are mirror images
 - **Skewed:** asymmetric, with one tail longer than the other
 - **Unimodal or bimodal:** one peak or two peaks
+P: ill-shapes
 
 Q: Right-skewed vs. left-skewed
 A: Skew is named for the longer tail. A right-skewed (positively skewed) distribution has a long tail toward large values; a left-skewed distribution has a long tail toward small values.
+P: ill-skew
 
 Q: What might a bimodal distribution indicate?
 A: That the sample mixes two different groups, such as two sexes, ages or species, each with its own peak.
+P: ill-bimodal
 
 ## 3 | Describing data
 Q: What are the two most common descriptions of a frequency distribution?
@@ -191,21 +205,25 @@ A: Calculate $j = 0.75\,n$. If $j$ is not an integer, round it up and take that 
 
 Q: Cumulative distribution function (CDF)
 A: A graph showing, for each value, the proportion of observations less than or equal to it. It shows every quantile at once; the median is where the CDF reaches 0.5.
+P: ill-cdf
 
 Q: 68–95–99.7 rule
 A: For a normal distribution, about 68%, 95% and 99.7% of values lie within 1, 2 and 3 standard deviations of the mean.
 
 Q: How do the mean and median compare in a skewed distribution?
 A: The mean is pulled toward the long tail. In a right-skewed distribution the mean is greater than the median; in a left-skewed distribution it is less.
+P: ill-mean-median
 
 Q: How is a box plot constructed?
 A: - The box spans the first to third quartile (the IQR)
 - A line inside the box marks the median
 - Whiskers extend to the most extreme values within 1.5 × IQR of the box
 - Points beyond the whiskers are plotted individually as possible outliers
+P: ill-boxplot
 
 Q: Outlier
 A: An observation well outside the range of most other values. In a box plot, a value more than 1.5 × IQR beyond the first or third quartile.
+P: ill-boxplot
 
 ## 4 | Estimating with uncertainty
 Q: Pseudoreplication
@@ -626,6 +644,7 @@ A: Histograms, normal quantile (QQ) plots, formal tests such as Shapiro–Wilk, 
 
 Q: Normal quantile plot
 A: A plot of each observation against the value expected for it under a normal distribution. Normally distributed data fall roughly on a straight line.
+P: ill-qq
 
 Q: Shapiro–Wilk test
 A: Tests whether data come from a normal distribution.
@@ -764,6 +783,7 @@ A: ANOVA is a special case of linear regression with categorical predictors. Bot
 ## 16 | Correlation
 Q: Correlation coefficient
 A: Measures the strength and direction of the linear relationship between two numerical variables. $\rho$ is the population parameter and $r$ its estimate.
+P: ill-correlation
 
 Q: Correlation coefficient formula
 A: $r = \dfrac{\sum (X_i - \bar{X})(Y_i - \bar{Y})}{\sqrt{\sum (X_i - \bar{X})^2}\,\sqrt{\sum (Y_i - \bar{Y})^2}}$
@@ -829,9 +849,11 @@ A: A random sample, a linear relationship, and for every value of X, Y is normal
 
 Q: What should a residual plot look like if linear regression is appropriate?
 A: A roughly symmetric, even cloud of points above and below zero across all X, with no curvature or funnel shape.
+P: ill-residual-good
 
 Q: Which residual-plot patterns mean linear regression is inappropriate?
 A: Curvature, which indicates a non-linear relationship, and a funnel shape, which indicates unequal variance.
+P: ill-residual-bad
 
 Q: Ordinary vs. total least squares
 A: OLS minimises errors in Y only and is used to predict Y from X. TLS minimises errors in both variables and tends to give steeper slopes, especially when the correlation is weak.
@@ -881,6 +903,7 @@ A: If individuals are chosen because they scored worst on a first test, their sc
 
 Q: Outliers and influential points in regression
 A: A single unusual point, especially one at an extreme value of X, can strongly change the estimated slope. Check residual plots and see whether the conclusion changes without the point; do not delete data without a valid reason.
+P: ill-influential
 
 Q: Does a significant regression show that X causes Y?
 A: Not on its own. In an observational study, a confounding variable may drive both. Only an experiment with random assignment of X supports a causal conclusion.
@@ -914,9 +937,11 @@ It tests three null hypotheses: no effect of factor A, no effect of factor B, an
 
 Q: Interaction
 A: Two explanatory variables interact when the effect of one on the response depends on the level of the other.
+P: ill-interaction
 
 Q: How do you recognise an interaction on an interaction plot?
 A: Plot the mean response for each combination of factor levels, joining the means for each level of one factor. Roughly parallel lines suggest no interaction; non-parallel or crossing lines suggest an interaction.
+P: ill-interaction
 
 Q: How should main effects be interpreted when the interaction is significant?
 A: With caution. The effect of each factor depends on the level of the other, so a single "main effect" may be misleading; describe the effect of each factor at each level of the other.
@@ -933,6 +958,7 @@ A: 1. Fit Y = CONSTANT + COVARIATE + TREATMENT + COVARIATE*TREATMENT and test th
 
 Q: What does a significant covariate × treatment interaction mean in ANCOVA?
 A: The slopes differ among groups, so the treatment effect depends on the value of the covariate. A single adjusted treatment effect cannot be reported.
+P: ill-ancova
 
 Q: Assumptions of general linear models
 A: Random sampling; residuals normally distributed with equal variance at all combinations of the explanatory variables; and, for numerical explanatory variables, a linear relationship with the response.

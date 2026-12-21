@@ -3,11 +3,11 @@
 // The data are simulated to look like the course data sets (Titanic, guppies);
 // a seeded generator keeps every sketch identical on each visit.
 
-import type { PlotKind } from "../lib/flashcardData";
+import type { RPlotKind } from "../lib/flashcardData";
 
 // ─── DATA ───────────────────────────────────────────────────────────────────────
 
-function rng(seed: number) {
+export function rng(seed: number) {
   return () => {
     seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -16,7 +16,7 @@ function rng(seed: number) {
   };
 }
 
-function normals(n: number, mean: number, sd: number, seed: number) {
+export function normals(n: number, mean: number, sd: number, seed: number) {
   const r = rng(seed);
   return Array.from({ length: n }, () => {
     const u = Math.max(r(), 1e-9), v = r();
@@ -48,13 +48,13 @@ const GUPPY_FIT = (() => {
   return { a: my - b * mx, b };
 })();
 
-function quantile(sorted: number[], q: number) {
+export function quantile(sorted: number[], q: number) {
   const pos = (sorted.length - 1) * q, lo = Math.floor(pos);
   return sorted[lo] + (sorted[Math.min(lo + 1, sorted.length - 1)] - sorted[lo]) * (pos - lo);
 }
 
 // Inverse standard normal CDF (Acklam's approximation).
-function qnorm(p: number): number {
+export function qnorm(p: number): number {
   const a = [-39.6968302866538, 220.946098424521, -275.928510446969, 138.357751867269, -30.6647980661472, 2.50662827745924];
   const b = [-54.4760987982241, 161.585836858041, -155.698979859887, 66.8013118877197, -13.2806815528857];
   const c = [-0.00778489400243029, -0.322396458041136, -2.40075827716184, -2.54973253934373, 4.37466414146497, 2.93816398269878];
@@ -289,7 +289,7 @@ function mosaic() {
   );
 }
 
-const DRAW: Record<PlotKind, () => React.ReactNode> = {
+const DRAW: Record<RPlotKind, () => React.ReactNode> = {
   "gg-histogram": ggHistogram,
   "gg-bar": ggBar,
   "gg-boxplot": ggBoxplot,
@@ -301,7 +301,7 @@ const DRAW: Record<PlotKind, () => React.ReactNode> = {
   "residual": residualPlot,
 };
 
-export default function RPlot({ kind }: { kind: PlotKind }) {
+export default function RPlot({ kind }: { kind: RPlotKind }) {
   return (
     <figure style={{ margin: "16px 0 0" }}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Sketch of the ${kind} output`}
