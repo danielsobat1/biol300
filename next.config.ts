@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const isGithubPages = process.env.GITHUB_PAGES === "true";
-const repoName = "BIOL300-practicehub";
+// Repo name sets the GitHub Pages sub-path. In GitHub Actions it comes from
+// GITHUB_REPOSITORY ("owner/repo"), so the same code deploys to any fork.
+const repoName = process.env.GITHUB_REPOSITORY?.split("/")[1] ?? "BIOL300-practicehub";
 
 const nextConfig: NextConfig = {
   output: "export",
