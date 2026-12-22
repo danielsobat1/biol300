@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   build:
+    # Only Vikram's repo publishes to GitHub Pages. The danielsobat1 copy deploys through Vercel.
+    if: github.repository == 'vbaliga/BIOL300-practicehub'
     runs-on: ubuntu-latest
 
     steps:
