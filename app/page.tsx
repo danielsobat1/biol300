@@ -5,21 +5,25 @@ const PRACTICE = [
     href: "/practice",
     symbol: "∑",
     title: "Question Generator",
+    description: "Worked exam-style problems for every test in the course.",
   },
   {
     href: "/r-coding",
     symbol: "R",
     title: "R Coding Questions",
+    description: "Identify any mistakes in the code or analysis.",
   },
   {
     href: "/flashcards",
     symbol: "¶",
     title: "Flashcards",
+    description: "Review key terms and R commands with spaced repetition.",
   },
   {
     href: "/r-fix",
     symbol: "✎",
     title: "Fix the Code",
+    description: "Edit broken R code until it works.",
   },
 ];
 
@@ -28,16 +32,19 @@ const REFERENCE = [
     href: "/formula-sheet",
     symbol: "μ",
     title: "Formula Sheet",
+    description: "All the key formulas organized by topic.",
   },
   {
     href: "/flowchart",
     symbol: "→",
     title: "What Test? Flowchart",
+    description: "Work out which test fits your data.",
   },
   {
     href: "/pitfalls",
     symbol: "!",
     title: "Statistical Pitfalls",
+    description: "Test yourself on common statistical misconceptions.",
   },
 ];
 
@@ -67,13 +74,6 @@ export default function Home() {
           line-height: 1;
           color: var(--gold);
           margin-bottom: 14px;
-        }
-        .card-link {
-          font-family: var(--font-playfair), "Iowan Old Style", Georgia, serif;
-          font-size: 14px;
-          color: var(--gold);
-          border-top: 1px solid rgba(var(--text-rgb), 0.1);
-          padding-top: 12px;
         }
         .btn-primary {
           display: inline-block;
@@ -149,7 +149,7 @@ export default function Home() {
               <div style={{ display: "flex", gap: 18, alignItems: "center", flexShrink: 0, flexWrap: "wrap" }}>
                 <Link href="/start" className="btn-primary">Start practicing</Link>
                 <a
-                  href="https://biologyprogram-2023.sites.olt.ubc.ca/files/2025/08/Syllabus_BIOL300_2025.pdf"
+                  href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/Syllabus_BIOL300.pdf`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn-secondary"
@@ -171,8 +171,8 @@ export default function Home() {
                 <div className="card-sym">
                   {f.symbol}
                 </div>
-                <h3 style={{ fontSize: 17, fontWeight: 600, color: "var(--text)", margin: "0 0 14px", letterSpacing: "-0.01em", flex: 1 }}>{f.title}</h3>
-                <span className="card-link">Open tool →</span>
+                <h3 style={{ fontSize: 17, fontWeight: 600, color: "var(--text)", margin: "0 0 6px", letterSpacing: "-0.01em" }}>{f.title}</h3>
+                <p style={{ fontSize: 13.5, color: "rgba(var(--text-rgb),0.55)", lineHeight: 1.55, margin: 0 }}>{f.description}</p>
               </Link>
             ))}
           </div>
@@ -188,8 +188,8 @@ export default function Home() {
                 <div className="card-sym">
                   {f.symbol}
                 </div>
-                <h3 style={{ fontSize: 17, fontWeight: 600, color: "var(--text)", margin: "0 0 14px", letterSpacing: "-0.01em", flex: 1 }}>{f.title}</h3>
-                <span className="card-link">Open tool →</span>
+                <h3 style={{ fontSize: 17, fontWeight: 600, color: "var(--text)", margin: "0 0 6px", letterSpacing: "-0.01em" }}>{f.title}</h3>
+                <p style={{ fontSize: 13.5, color: "rgba(var(--text-rgb),0.55)", lineHeight: 1.55, margin: 0 }}>{f.description}</p>
               </Link>
             ))}
           </div>

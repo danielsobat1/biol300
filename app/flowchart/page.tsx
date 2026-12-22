@@ -17,6 +17,7 @@ import {
   MarkerType,
 } from "@xyflow/react";
 import dagre from "dagre";
+import { isCovered, LAST_CHAPTER } from "../lib/courseOrder";
 import {
   ONE_VAR_NODES, ONE_VAR_START,
   TWO_VAR_NODES, TWO_VAR_START,
@@ -31,7 +32,7 @@ const BLUE_DARK   = "var(--bg)";
 const BLUE_MID    = "var(--surface-mid)";
 
 const CHAPTER_OPTIONS = [
-  { value: 18, label: "All chapters (1–18)" },
+  { value: 14, label: "All chapters" },
   { value: 7,  label: "Up to Ch. 7 — Proportions" },
   { value: 8,  label: "Up to Ch. 8 — Fitting models" },
   { value: 9,  label: "Up to Ch. 9 — Contingency tables" },
@@ -41,6 +42,7 @@ const CHAPTER_OPTIONS = [
   { value: 15, label: "Up to Ch. 15 — ANOVA" },
   { value: 16, label: "Up to Ch. 16 — Correlation" },
   { value: 17, label: "Up to Ch. 17 — Regression" },
+  { value: 18, label: "Up to Ch. 18 — Multiple explanatory variables" },
 ];
 
 type Tab  = "one" | "two" | "three";
@@ -83,7 +85,7 @@ function buildGraph(flowNodes: Record<string, FlowNode>, maxChapter: number) {
   Object.values(flowNodes).forEach(n => {
     const locked =
       n.type === "outcome" &&
-      ((n.chapter !== undefined && n.chapter > maxChapter) || n.isAdvanced === true);
+      ((n.chapter !== undefined && !isCovered(n.chapter, maxChapter)) || n.isAdvanced === true);
     const optionCount = n.options?.length ?? 0;
     rfNodes.push({
       id: n.id,
@@ -334,7 +336,7 @@ function FlowNavigator({ nodes, startId, maxChapter }: { nodes: Record<string, F
 
   const accent    = nodeAccent(node.type);
   const isOutcome = node.type === "outcome";
-  const isLocked  = isOutcome && ((node.chapter !== undefined && node.chapter > maxChapter) || node.isAdvanced === true);
+  const isLocked  = isOutcome && ((node.chapter !== undefined && !isCovered(node.chapter, maxChapter)) || node.isAdvanced === true);
 
   function choose(opt: FlowOption) {
     setHistory(h => [...h, { nodeId: currentId, choiceLabel: opt.label }]);
@@ -375,7 +377,7 @@ function FlowNavigator({ nodes, startId, maxChapter }: { nodes: Record<string, F
           {node.options.map(opt => {
             const nextNode    = nodes[opt.nextId];
             const nextOutcome = nextNode?.type === "outcome";
-            const nextLocked  = nextOutcome && ((nextNode?.chapter !== undefined && nextNode.chapter > maxChapter) || nextNode?.isAdvanced === true);
+            const nextLocked  = nextOutcome && ((nextNode?.chapter !== undefined && !isCovered(nextNode.chapter, maxChapter)) || nextNode?.isAdvanced === true);
             return (
               <button key={opt.nextId} type="button" onClick={() => choose(opt)}
                 style={{ textAlign: "left", padding: "12px 18px", borderRadius: 2, border: `1px solid ${nextLocked ? "rgba(var(--text-rgb),0.08)" : "rgba(var(--gold-rgb),0.22)"}`, background: nextLocked ? "rgba(var(--text-rgb),0.02)" : "rgba(var(--text-rgb),0.03)", color: nextLocked ? "rgba(var(--text-rgb),0.25)" : "rgba(var(--text-rgb),0.8)", fontSize: 14, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, transition: "border-color 0.15s, background 0.15s" }}
@@ -419,7 +421,7 @@ const TAB_DATA: Record<Tab, { nodes: Record<string, FlowNode>; startId: string }
 
 export default function FlowchartPage() {
   const [tab,  setTab]  = useState<Tab>("one");
-  const [maxCh, setMaxCh] = useState(18);
+  const [maxCh, setMaxCh] = useState(LAST_CHAPTER);
   const [mode, setMode] = useState<Mode>("visual");
   const [isPanel, setIsPanel] = useState(false);
 

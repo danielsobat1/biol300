@@ -10,6 +10,7 @@ import {
   round,
   fmt,
 } from "./statisticalTables";
+import { isCovered } from "./lib/courseOrder";
 import { BINOMIAL_SCENARIOS } from "./lib/scenarios/binomial";
 import { CHI_GOF_SCENARIOS } from "./lib/scenarios/chiGof";
 import { POISSON_SCENARIOS } from "./lib/scenarios/poisson";
@@ -1512,7 +1513,8 @@ function generateCIMean(rng: () => number): GeneratedQuestion {
   ];
 
   const sc: (typeof scenarios)[number] & MaybeRange = pick(rng, [...scenarios, ...CI_MEAN_SCENARIOS]);
-  const n = randInt(rng, 8, 22);
+  // Exams never use more than 7 observations, since the SD is too slow by hand beyond that.
+  const n = randInt(rng, 4, 7);
   const trueMu = sc.mean ? randBetween(rng, sc.mean[0], sc.mean[1]) : randBetween(rng, 20, 80);
   const trueSD = randBetween(rng, trueMu * 0.08, trueMu * 0.2);
   const dpC = dataDp(trueMu);
@@ -1527,13 +1529,16 @@ function generateCIMean(rng: () => number): GeneratedQuestion {
   const tCrit = round(lookupTCritical(df, 0.05), 3);
   const lo = round(yBar - tCrit * se, 3);
   const hi = round(yBar + tCrit * se, 3);
+  // Ch. 4 comes before the t-distribution, so the main answer uses the 2SE rule of thumb.
+  const lo2 = round(yBar - 2 * se, 3);
+  const hi2 = round(yBar + 2 * se, 3);
 
   const dataStr = adj.join(", ");
   const qText = sc.context.replace("{n}", String(n)) +
-    `\n\n${dataStr}\n\nCalculate the 95% confidence interval for the ${sc.variable}. Use α = 0.05.`;
+    `\n\n${dataStr}\n\nCalculate an approximate 95% confidence interval for the ${sc.variable}.`;
 
   const blocks: AnswerBlock[] = [
-    { kind: "heading", text: "95% Confidence Interval for the Mean (t-based)" },
+    { kind: "heading", text: "Approximate 95% confidence interval (2SE rule of thumb)" },
     { kind: "formula",
       label: "Sample mean",
       formula: `$\\bar{y} = \\sum y_i / n$`,
@@ -1546,12 +1551,17 @@ function generateCIMean(rng: () => number): GeneratedQuestion {
       label: "Standard error",
       formula: `$SE = s / \\sqrt{n} = ${s} / \\sqrt{${n}}$`,
       result: `$SE = ${se}$ ${sc.unit}` },
-    { kind: "text",    text: `$df = n - 1 = ${df}$;  $t^*_{0.05(2),\\,${df}} = ${tCrit}$` },
+    { kind: "formula",
+      label: "Approximate 95% CI",
+      formula: `$\\bar{y} \\pm 2SE = ${yBar} \\pm 2 \\times ${se}$`,
+      result: `$(${lo2},\\,${hi2})$ ${sc.unit}` },
+    { kind: "conclusion", text: `We are roughly $95\\%$ confident that the true ${sc.variable} lies between $${lo2}$ and $${hi2}$ ${sc.unit}.` },
+    { kind: "heading", text: "More exact: using the t-distribution (Ch. 11)" },
+    { kind: "text",    text: `For a sample this small the 2SE interval is too narrow. Once you have learned the t-distribution, replace the 2 with the critical value $t_{0.05(2),\\,${df}} = ${tCrit}$ (with $df = n - 1 = ${df}$).` },
     { kind: "formula",
       label: "95% CI",
-      formula: `$\\bar{y} \\pm t^* \\times SE = ${yBar} \\pm ${tCrit} \\times ${se}$`,
-      result: `$95\\%\\text{ CI} = (${lo},\\,${hi})$ ${sc.unit}` },
-    { kind: "conclusion", text: `We are $95\\%$ confident that the true ${sc.variable} lies between $${lo}$ and $${hi}$ ${sc.unit}.` },
+      formula: `$\\bar{y} \\pm t_{0.05(2),\\,${df}} \\times SE = ${yBar} \\pm ${tCrit} \\times ${se}$`,
+      result: `$(${lo},\\,${hi})$ ${sc.unit}` },
   ];
 
   return {
@@ -2153,7 +2163,7 @@ export function generateIdentifyOnly(testType: TestType, rng: () => number): Gen
       question: "A biologist measured resting heart rate (bpm) in 18 wild-caught marmots. She wants to estimate the true population mean and express the uncertainty of that estimate. What technique should she use?",
       whenToUse: "When you want to estimate the true value of a population mean from a sample. Gives a range of plausible values for μ at the chosen confidence level (usually 95%).",
       assumptions: ["Random sample", "Sample mean approximately normally distributed (by CLT or normal population)"],
-      variables: ["$\\bar{y}$ (sample mean)", "$s$ (sample SD)", "$n$ (sample size)", "$t^*$ (critical value, $df = n-1$)"],
+      variables: ["$\\bar{y}$ (sample mean)", "$s$ (sample SD)", "$n$ (sample size)", "$SE = s/\\sqrt{n}$ (rough CI: $\\bar{y} \\pm 2SE$)", "$t_{0.05(2),\\,df}$ (exact CI after Ch. 11, $df = n-1$)"],
     },
     "binomial": {
       chapter: 7, calculable: true,
@@ -2378,11 +2388,11 @@ export function generateQuestion(filter: QuestionFilter, seed?: number): Generat
 
   if (testType === "random" || testType === "calculable") {
     pool = [...pool, ...CALCULABLE_BY_CHAPTER
-      .filter(e => e.chapter <= maxChapter)
+      .filter(e => isCovered(e.chapter, maxChapter))
       .map(e => e.type)];
   }
   if (testType === "random" || testType === "identify-only") {
-    pool = [...pool, ...IDENTIFY_ONLY.filter(t => TEST_CHAPTER[t] <= maxChapter)];
+    pool = [...pool, ...IDENTIFY_ONLY.filter(t => isCovered(TEST_CHAPTER[t], maxChapter))];
   }
 
   // If a specific test type is requested

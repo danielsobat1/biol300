@@ -11,6 +11,7 @@ import {
   TEST_LABELS,
   TEST_CHAPTER,
 } from "../questionGenerator";
+import { isCovered, LAST_CHAPTER } from "../lib/courseOrder";
 import katex from "katex";
 import { SECTIONS, type Formula } from "../lib/formulaData";
 
@@ -42,11 +43,11 @@ const CHAPTER_OPTIONS = [
   { value: 11, label: "Ch. 11 — One-sample t-test" },
   { value: 12, label: "Ch. 12 — Comparing two means" },
   { value: 13, label: "Ch. 13 — Handling violations" },
-  { value: 14, label: "Ch. 14 — Designing experiments" },
   { value: 15, label: "Ch. 15 — Comparing means of 3+ groups" },
   { value: 16, label: "Ch. 16 — Correlation" },
   { value: 17, label: "Ch. 17 — Regression" },
   { value: 18, label: "Ch. 18 — Multiple explanatory variables" },
+  { value: 14, label: "Ch. 14 — Designing experiments" },
 ];
 
 const GOLD = "var(--gold)";
@@ -427,7 +428,7 @@ function shuffleArr<T>(arr: T[]): T[] {
 // ─── MAIN PAGE ───────────────────────────────────────────────────────────────────
 
 export default function PracticePage() {
-  const [maxChapter, setMaxChapter] = useState(18);
+  const [maxChapter, setMaxChapter] = useState(LAST_CHAPTER);
   const [identifyMode, setIdentifyMode] = useState(false);
   const [selectedTests, setSelectedTests] = useState<Set<TestType>>(new Set([...CALCULABLE_TYPES, ...IDENTIFY_ONLY_TYPES]));
   const [question, setQuestion] = useState<GeneratedQuestion | null>(null);
@@ -441,8 +442,8 @@ export default function PracticePage() {
   const [reportText, setReportText] = useState("");
   const [reportStatus, setReportStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
 
-  const availableCalculable  = CALCULABLE_TYPES.filter(t => TEST_CHAPTER[t] <= maxChapter);
-  const availableIdentifyOnly = IDENTIFY_ONLY_TYPES.filter(t => TEST_CHAPTER[t] <= maxChapter);
+  const availableCalculable  = CALCULABLE_TYPES.filter(t => isCovered(TEST_CHAPTER[t], maxChapter));
+  const availableIdentifyOnly = IDENTIFY_ONLY_TYPES.filter(t => isCovered(TEST_CHAPTER[t], maxChapter));
   const allAvailable          = [...availableCalculable, ...availableIdentifyOnly];
   const identifyAvailable     = allAvailable.filter(t => !NON_TEST_TYPES.includes(t));
 
@@ -451,7 +452,7 @@ export default function PracticePage() {
     setSelectedTests(prev => {
       const next = new Set(prev);
       for (const t of [...CALCULABLE_TYPES, ...IDENTIFY_ONLY_TYPES]) {
-        if (TEST_CHAPTER[t] > maxChapter) next.delete(t);
+        if (!isCovered(TEST_CHAPTER[t], maxChapter)) next.delete(t);
       }
       return next;
     });

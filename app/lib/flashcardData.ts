@@ -1,3 +1,4 @@
+import { byCourseOrder } from "./courseOrder";
 // BIOL 300 flashcards.
 //
 // Adapted from a student-made Anki deck and rewritten in formal course
@@ -1269,9 +1270,10 @@ function parse(src: string): { chapters: FlashcardChapter[]; cards: Flashcard[] 
     }
   }
   finish();
-  // Chapter order; the deck's own order within a chapter.
+  // Course order of chapters (Ch. 14 is taught last); the deck's own order within a chapter.
   const order = new Map(cards.map((c, i) => [c.id, i]));
-  cards.sort((a, b) => a.chapter - b.chapter || order.get(a.id)! - order.get(b.id)!);
+  cards.sort((a, b) => byCourseOrder(a.chapter, b.chapter) || order.get(a.id)! - order.get(b.id)!);
+  chapters.sort((a, b) => byCourseOrder(a.chapter, b.chapter));
   return { chapters, cards };
 }
 

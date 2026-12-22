@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import katex from "katex";
+import { isCovered, chapterRangeLabel, LAST_CHAPTER } from "../lib/courseOrder";
 import { FLASHCARDS, FLASHCARD_CHAPTERS, KIND_LABELS, type CardKind, type Flashcard } from "../lib/flashcardData";
 import Illustration from "./Illustration";
 import R_OUTPUT from "../lib/flashcardROutput.json";
@@ -63,7 +64,7 @@ function CardText({ text, code }: { text: string; code?: boolean }) {
 // ─── CHAPTER DROPDOWN (same look as the Question Generator) ─────────────────────
 
 const CHAPTER_LABEL = (n: number) => `Ch. ${n} — ${FLASHCARD_CHAPTERS.find(c => c.chapter === n)?.title ?? ""}`;
-const MAX_CHAPTER = Math.max(...FLASHCARD_CHAPTERS.map(c => c.chapter));
+const MAX_CHAPTER = LAST_CHAPTER;
 
 function ChapterSelect({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   const [open, setOpen] = useState(false);
@@ -240,7 +241,7 @@ export default function FlashcardsPage() {
 
   const pool = useMemo(
     () => FLASHCARDS.filter(c =>
-      c.chapter <= maxChapter &&
+      isCovered(c.chapter, maxChapter) &&
       (kinds === null || kinds.has(c.kind)) &&
       (chapterSel === null || chapterSel.has(c.chapter))),
     [maxChapter, kinds, chapterSel],
@@ -312,7 +313,7 @@ export default function FlashcardsPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [revealed, answer, undo, card]);
 
-  const coveredChapters = FLASHCARD_CHAPTERS.filter(c => c.chapter <= maxChapter);
+  const coveredChapters = FLASHCARD_CHAPTERS.filter(c => isCovered(c.chapter, maxChapter));
   const changeMaxChapter = (v: number) => { setMaxChapter(v); setChapterSel(null); setCurrentId(null); };
   const choosePreset = (k: CardKind | null) => { setKinds(k ? new Set([k]) : null); setChapterSel(null); setCurrentId(null); };
   const toggleChapter = (n: number) => {
@@ -331,7 +332,7 @@ export default function FlashcardsPage() {
     chapterSel === null && (k === null ? kinds === null : kinds?.size === 1 && kinds.has(k));
   const isPreset = [null, "concept", "choosing", "r"].some(k => presetActive(k as CardKind | null));
   const customLabel = chapterSel
-    ? `Ch. ${[...chapterSel].sort((a, b) => a - b).join(", ")}`
+    ? chapterRangeLabel([...chapterSel])
     : kinds ? [...kinds].map(k => KIND_LABELS[k]).join(" + ") : "";
 
   const resetProgress = () => {
@@ -403,7 +404,7 @@ export default function FlashcardsPage() {
           <button type="button" onClick={() => setShowSettings(v => !v)}
             style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 12px", borderRadius: 2, cursor: "pointer", fontSize: 13, background: showSettings ? "rgba(var(--text-rgb),0.06)" : "transparent", border: "1px solid rgba(var(--text-rgb),0.15)", color: "rgba(var(--text-rgb),0.7)" }}>
             <span>
-              {chapterSel ? `Ch. ${[...chapterSel].sort((a, b) => a - b).join(", ")}` : maxChapter === 1 ? "Ch. 1" : `Ch. 1–${maxChapter}`}
+              {chapterRangeLabel(chapterSel ? [...chapterSel] : coveredChapters.map(c => c.chapter))}
               {" · "}{kinds ? [...kinds].map(k => KIND_LABELS[k]).join(" + ") : "All cards"}
               {" · "}{pool.length} cards
             </span>
