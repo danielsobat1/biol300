@@ -8,14 +8,14 @@ const OPTIONS = [
     href: "/practice",
     symbol: "∑",
     label: "Question Generator",
-    description: "Unlimited worked practice questions for every test in BIOL 300 — chi-square, t-tests, ANOVA, regression, and more. Full step-by-step solutions included.",
+    description: "Practice questions on course topics, including chi-square, t-tests, ANOVA, and regression. Step-by-step solutions included.",
     cta: "Start practicing →",
   },
   {
     href: "/r-coding",
     symbol: "R",
     label: "R Coding Questions",
-    description: "Exam-style code review questions. Read a biological scenario and a block of R code, then identify any statistical errors — or confirm the code is correct.",
+    description: "Code review questions. Read a biological scenario and a block of R code, then identify any statistical errors — or confirm the code is correct.",
     cta: "Open questions →",
   },
   {

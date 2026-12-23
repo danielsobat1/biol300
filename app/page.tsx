@@ -5,7 +5,7 @@ const PRACTICE = [
     href: "/practice",
     symbol: "∑",
     title: "Question Generator",
-    description: "Worked exam-style problems for every test in the course.",
+    description: "Practice problems with worked solutions.",
   },
   {
     href: "/r-coding",

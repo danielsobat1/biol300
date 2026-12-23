@@ -83,8 +83,8 @@ export default function AboutPage() {
           </div>
           <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
             {[
-              { href: "/practice",     label: "Question Generator", desc: "Unlimited worked practice questions for every test in BIOL 300" },
-              { href: "/r-coding",     label: "R Coding Questions",        desc: "Exam-style code review: spot the statistical error (or confirm there isn't one)" },
+              { href: "/practice",     label: "Question Generator", desc: "Practice questions on course topics, including chi-square, t-tests, ANOVA, and regression. Step-by-step solutions included." },
+              { href: "/r-coding",     label: "R Coding Questions",        desc: "Code review: spot the statistical error (or confirm there isn't one)" },
               { href: "/formula-sheet", label: "Formula Sheet",            desc: "Hover-to-explain interactive formula reference" },
               { href: "/flowchart",    label: "What Test? Flowchart",      desc: "Interactive decision flowchart with chapter filtering" },
               { href: "/pitfalls",     label: "Statistical Pitfalls",      desc: "Common misconceptions with self-test scenarios" },
@@ -111,7 +111,7 @@ export default function AboutPage() {
             <h2 style={{ fontSize: 13, fontWeight: 700, color: "rgba(var(--text-rgb),0.7)", margin: 0 }}>AI-generated content</h2>
           </div>
           <p style={{ fontSize: 13, color: "rgba(var(--text-rgb),0.5)", lineHeight: 1.75, margin: "0 0 10px" }}>
-            The practice questions on this site (including biological scenarios, organism names, variable descriptions, and numerical values) were generated with the help of <strong style={{ color: "rgba(var(--text-rgb),0.7)" }}>Claude Sonnet 4.6</strong> (Anthropic). These scenarios are <strong style={{ color: "rgba(var(--text-rgb),0.7)" }}>entirely fictional</strong> and should not be treated as real research findings or cited as sources.
+            The practice questions on this site (including biological scenarios, organism names, variable descriptions, and numerical values) were generated with the help of <strong style={{ color: "rgba(var(--text-rgb),0.7)" }}>Claude Sonnet 4.6</strong> and <strong style={{ color: "rgba(var(--text-rgb),0.7)" }}>Claude Opus 5.5</strong> (Anthropic). These scenarios are <strong style={{ color: "rgba(var(--text-rgb),0.7)" }}>entirely fictional</strong> and should not be treated as real research findings or cited as sources.
           </p>
           <p style={{ fontSize: 13, color: "rgba(var(--text-rgb),0.5)", lineHeight: 1.75, margin: "0 0 10px" }}>
             The statistical methodology (test selection logic, worked solutions, and formula content) has been reviewed for correctness by the course instructor. That said, AI-generated content can occasionally contain errors or quirks. If you notice something that seems wrong or unclear, please use the <strong style={{ color: "rgba(var(--text-rgb),0.7)" }}>Report an issue</strong> button at the bottom of any worked answer to flag it.

@@ -194,7 +194,7 @@ export default function PitfallsPage() {
           <p style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.12em", color: "rgba(var(--gold-rgb),0.55)", margin: "0 0 8px" }}>Common Misconceptions</p>
           <h1 style={{ fontSize: 28, fontWeight: 800, color: "var(--text)", letterSpacing: "-0.025em", margin: "0 0 8px" }}>Statistical Pitfalls</h1>
           <p style={{ fontSize: 14, color: "rgba(var(--text-rgb),0.38)", margin: 0 }}>
-            Four misconceptions that appear frequently on exams — and in published papers. Click a pitfall to expand it, then test yourself with the scenarios below.
+            Four common misconceptions that also turn up in published papers. Click a pitfall to expand it, then test yourself with the scenarios below.
           </p>
         </div>
 

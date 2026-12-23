@@ -28,7 +28,7 @@ const sourceSerif = Source_Serif_4({
 export const metadata: Metadata = {
   title: "BIOL 300 Practice Hub — UBC",
   description:
-    "A study resource for BIOL 300 (Fundamentals of Biostatistics) at UBC. Practice hypothesis testing, explore key concepts, and prepare for exams.",
+    "Practice problems, worked solutions, and interactive tools for BIOL 300 (Fundamentals of Biostatistics) at UBC.",
 };
 
 export default function RootLayout({
